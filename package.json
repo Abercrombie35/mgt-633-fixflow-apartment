@@ -1,0 +1,23 @@
+{
+  "name": "fixflow-maintenance-triage",
+  "version": "1.0.0",
+  "description": "AI intake and triage assistant for apartment maintenance requests (MGT 633 final project, Path C).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "eval": "node eval/run_eval.js",
+    "test": "node --test test/rules.test.js test/followup.test.js test/disguised.test.js",
+    "voice:test": "node --test test/voice.test.js",
+    "build:web": "node web/build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}
