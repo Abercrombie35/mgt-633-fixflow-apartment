@@ -19,6 +19,7 @@ Instructor feedback #4.
 
 ## Related code
 
-- `fixflow/src/photos.js`
-- `fixflow/data/photo_qa.json`
-- `fixflow/data/photos/` (currently missing from the repo)
+- `fixflow/data/photos/`: the C56 and C57 trap photos (drawn stand-ins for now; see its README)
+- `fixflow/src/prompt.js`: photo rule R12 and the `photo_mismatch` output field
+- `fixflow/src/triage.js`: records a mismatch only when a photo is attached
+- `fixflow/src/eval.js`: scores the photo-mismatch cases on the test bench
