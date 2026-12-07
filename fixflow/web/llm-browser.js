@@ -61,6 +61,5 @@ export async function callModel(opts) {
     latency_ms: Date.now() - t0,
     raw: JSON.stringify(output),
     model: 'Claude (your account)',
-    images_sent: callOpts.images?.length || 0,
   };
 }

@@ -10,7 +10,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="voice.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -35,7 +34,7 @@
         <details class="menu" id="menu">
           <summary class="btn btn-soft btn-sm" aria-label="Demo menu"><span data-icon="dots"></span></summary>
           <div class="menu-pop">
-            <button type="button" id="btn-load-week"><span><b>Load this week's 72 requests</b><span class="d">The recorded test week, triaged by the final build</span></span></button>
+            <button type="button" id="btn-load-week"><span><b>Load this week's 120 requests</b><span class="d">The recorded test week, triaged by the final build</span></span></button>
             <button type="button" id="btn-reset"><span><b>Clear the inbox</b><span class="d">Removes all requests. Test runs are kept.</span></span></button>
             <div class="engine" id="ai-status" aria-live="polite"></div>
           </div>
@@ -45,7 +44,6 @@
   </header>
   <main id="main" tabindex="-1"></main>
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-  <script type="module" src="voice.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -51,10 +51,9 @@ export function loadData(force = false) {
 }
 
 export function unitInfo(unit) {
-  if (typeof unit !== 'string' && typeof unit !== 'number') return null;
   const u = String(unit || '').trim();
   const d = loadData();
-  const rec = Object.hasOwn(d.unitIndex, u) ? d.unitIndex[u] : null;
+  const rec = d.unitIndex[u];
   const m = /^([1-6])(\d{2})$/.exec(u);
   if (!m) return rec || null;
   const stackNum = Number(m[2]);

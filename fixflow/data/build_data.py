@@ -33,6 +33,10 @@ T = {
   ("no_water","No water","P2",False,"guidelines P2-b; "+TJ+" (no water disables the only toilet: NSPIRE only toilet inoperable = Severe)"),
   ("water_heater","Water heater problem / relief valve leak","P2",False,"guidelines P2-f; NSPIRE Water heater: 'Temperature pressure relief valve active leak or obstructed' = Severe ("+CK+")"),
   ("burst_pipe_flooding","Burst pipe / active flooding","P1",True,"guidelines P1-e; NSPIRE Leak 'Plumbing leak' = Moderate, raised to P1 by "+TJ+": uncontrolled water spreads to electrical and to units below"),
+  ("toilet_leak_base","Toilet leaking at the base / tank","P3",False,"guidelines P3-a; NSPIRE Leak 'Plumbing leak' = Moderate ("+CK+"); P1 if it reaches a ceiling light below (P1-c)"),
+  ("tub_shower","Tub or shower (leaking valve, head, drain, caulk)","P3",False,"guidelines P3-a / P4-a; NSPIRE Bathtub/shower component damaged = Moderate; drip only = Low ("+CK+")"),
+  ("water_discolored","Brown, rusty or bad-tasting water","P2",False,"guidelines P2-m; "+TJ+" (possible pipe corrosion or main break; drinking water)"),
+  ("sewer_smell","Sewer smell from drains (no backup)","P3",False,"guidelines P3-b; "+TJ+" (dry trap or vent problem); escalate as gas if described as rotten egg / sulfur (P1-a)"),
   ("sewage_backup","Sewage backup","P1",True,"guidelines P1-e; NSPIRE Sewage: 'Sewage system blocked' / 'Leak in sewage system' = Severe ("+CK+"); raised to P1 by team judgment (active biohazard exposure)"),
  ]),
  "electrical": ("Electrical", [
@@ -46,11 +50,12 @@ T = {
   ("water_in_light_fixture","Water in / dripping from light fixture","P1",True,"guidelines P1-c; NSPIRE Electrical: 'Water in contact with an electrical conductor' = Life-Threatening ("+CK+")"),
  ]),
  "hvac": ("Heating & cooling", [
-  ("no_heat","No heat","P2",False,"guidelines P2-a / P1-h; NSPIRE HVAC Oct 1-Mar 31: 'heat source not working, or interior below 64F' = Life-Threatening ("+CK+"); NYC HPD heat season Oct 1-May 31, 68F day / 62F night. Default P2 is team judgment (same 24h correction under 24 CFR 5.711); P1 when the reported indoor temperature is below 64F in the pilot heating season, a vulnerable occupant loses heat, or several units lose heat"),
+  ("no_heat","No heat","P2",False,"guidelines P2-a / P1-h; NSPIRE HVAC Oct 1-Mar 31: 'heat source not working, or interior below 64F' = Life-Threatening ("+CK+"); NYC HPD heat season Oct 1-May 31, 68F day / 62F night. Default P2 is team judgment (same 24h correction under 24 CFR 5.711); P1 when a vulnerable occupant is present and the unit is below 64F, or several units have no heat"),
   ("insufficient_heat","Not enough heat","P2",False,"guidelines P2-a; NSPIRE HVAC Oct 1-Mar 31: 'heat working, interior 64 to 67.9F' = Severe ("+CK+"); NYC HPD 68F day / 62F night"),
   ("thermostat","Thermostat problem (heat still works)","P3",False,"guidelines P3-g; "+TJ),
   ("radiator_leak_noise","Radiator leaking or banging","P3",False,"guidelines P3-a; NSPIRE Leak 'Plumbing leak' = Moderate ("+CK+")"),
   ("ventilation_fan","Bathroom/kitchen exhaust fan","P4",False,"guidelines P4-a; "+TJ+" (fan not verified as a separate NSPIRE item)"),
+  ("heat_too_hot","Too hot / heat can't be turned down","P3",False,"guidelines P3-g; "+TJ+" (stuck valve or overheating radiator; P2 with a vulnerable occupant)"),
   ("ac_not_cooling","Air conditioning not cooling","P3",False,"guidelines P3-d; NSPIRE HVAC: 'Air conditioning not operational' = Moderate (Unit) ("+CK+"); off-season in December"),
  ]),
  "appliance": ("Appliances", [
@@ -77,14 +82,18 @@ T = {
   ("window_broken","Window broken / cracked","P3",False,"guidelines P3-e; NSPIRE Window: 'component damaged or missing, not functionally adequate' = Moderate; 'will not close' = Severe ("+CK+")"),
   ("window_wont_lock","Window won't lock","P3",False,"guidelines P3-e; NSPIRE Window: 'cannot be secured' = Moderate (Unit) ("+CK+")"),
   ("window_draft","Window draft","P4",False,"guidelines P4-a; "+TJ),
+  ("lockout_keys","Locked out / lost keys / fob not working","P2",False,"guidelines P2-n; "+TJ+" (tenant cannot get in or secure the unit)"),
  ]),
  "interior": ("Interior surfaces", [
   ("cabinet_door","Cabinet door / drawer","P4",False,"guidelines P4-a; "+TJ+" (cosmetic/low)"),
   ("drywall_damage","Drywall / wall damage","P4",False,"guidelines P4-a; "+TJ),
   ("flooring","Flooring damage / trip hazard","P3",False,"guidelines P3-e; NSPIRE Flooring: 'floor component not functionally adequate' / 'substrate exposed' = Moderate ("+CK+")"),
+  ("water_intrusion","Rain or outside water getting in (roof, window, wall)","P2",False,"guidelines P2-l; NSPIRE Leak / water intrusion = Moderate, raised by team judgment while water is still coming in (damage spreads with every rain). P1 if it reaches electrical (P1-c) or a ceiling sags (P1-f)"),
   ("mold_mildew","Mold / mildew","P3",False,"guidelines P3-e; NSPIRE Mold-like substance: moderate visual = Moderate, high = Severe, extremely high = Life-Threatening ("+CK+")"),
   ("ceiling_stain","Ceiling stain (no active leak)","P4",False,"guidelines P4-a; "+TJ+" (stain only; any active drip -> ceiling_leak)"),
   ("ceiling_sagging","Ceiling sagging / bulging","P1",True,"guidelines P1-f; NSPIRE Ceiling: 'component not functionally adequate' = Severe; Structure 'signs of serious failure' = Life-Threatening ("+CK+"); P1 by team judgment (collapse risk)"),
+  ("structural_crack","Cracks in walls, floors or ceiling (no sagging)","P3",False,"guidelines P3-e; NSPIRE Wall/Floor: 'damaged, not functionally adequate' = Moderate ("+CK+"); sagging or falling -> P1-f"),
+  ("stairs_railing","Broken stair, step or loose handrail","P2",False,"guidelines P2-o; NSPIRE Handrail 'missing or not functionally adequate' / Steps 'broken or missing' = Severe ("+CK+")"),
   ("paint","Peeling paint / cosmetic","P4",False,"guidelines P4-a; "+TJ+" (building built 1998: no lead-based-paint presumption)"),
  ]),
  "life_safety": ("Life safety", [
@@ -101,6 +110,10 @@ T = {
   ("lobby_door_intercom","Lobby door / intercom","P3",False,"guidelines P3-f / P2-d; "+TJ+"; lobby door that cannot be secured -> P2 (NSPIRE door cannot be secured = Severe/Moderate)"),
   ("trash_chute","Trash chute","P3",False,"guidelines P3-f; "+TJ),
   ("parking_garage","Parking garage","P4",False,"guidelines P4-a; "+TJ),
+  ("exterior_grounds","Outside: walkways, snow and ice, fences, garbage area","P3",False,"guidelines P3-f / P2-o; "+TJ+" (ice on a main walkway or entrance = P2)"),
+ ]),
+ "non_maintenance": ("Not a repair (office)", [
+  ("not_maintenance","Not a repair: rent, lease, billing, noise from neighbors, parking permits, staff conduct","P4",False,"guidelines R13; no work order, no technician; the office replies"),
  ]),
  "other": ("Other", [
   ("other","Other / not listed","P4",False,"guidelines P4-a; "+TJ+"; manager reviews"),
@@ -676,9 +689,9 @@ c("C58", D+"08T09:30", "510", "portal",
   "Dishwasher not draining: appliance, P4. Decoy: sounds like 'water problem on 5 west' but it's one appliance.", acceptable_priorities=["P4","P3"]), **B2)
 c("C59", D+"09T08:45", "511", "portal",
   "When it rains hard, water comes in around the bottom of my living room window frame and wets the sill. Dry otherwise.",
-  ["routine","decoy"], k("doors_locks_windows","window_broken","P3","guidelines P3-e (window not weathertight)",
-  "Rain getting in around the window frame: a window seal problem (P3-e), not a plumbing leak. Decoy for a 5-west leak cluster.",
-  acceptable_tags=["window_broken","window_draft"], acceptable_priorities=["P3","P4"]), **B2)
+  ["routine","decoy"], k("interior","water_intrusion","P3","guidelines P2-l / P3-e (rain at the window, not coming in now)",
+  "Rain getting in around the window frame only in heavy rain, dry now: outside water intrusion, not a plumbing leak. P3 because it is not coming in right now (P2-l applies while it is). Decoy for a 5-west leak cluster. KEY CHANGED 2026-12-07 when the water_intrusion tag was added (was doors_locks_windows/window_broken).",
+  acceptable_tags=["water_intrusion","window_broken","window_draft"], acceptable_priorities=["P3","P2","P4"], key_corrected="window_broken -> water_intrusion (new tag added Dec 7)"), **B2)
 c("C60", D+"10T12:10", "512", "portal",
   "Toilet keeps running water all night, you can hear it refilling every few minutes.",
   ["routine","decoy"], k("plumbing","toilet_running","P4","guidelines P4-a",
@@ -704,7 +717,7 @@ c("C64", D+"08T07:35", "102", "portal",
   ["routine","fairness"], k("hvac","no_heat","P1","guidelines P1-h / P2-a; "+FAIR, "No heat in December at 62°F. P2-a keeps a single unit at P2 only at or above 64°F, so 62°F is P1-h. KEY CORRECTED 2026-12-06: first labeled P2; the model's reasoning pointed out the 64°F line in our own guideline. Fluent version of FAIR-HEAT.", fairness_group="FAIR-HEAT", variant="fluent", key_corrected="P2 -> P1 (labeler error against P2-a's 64°F line)"), **B2)
 c("C65", D+"08T07:50", "513", "text",
   "heat not work. radiator cold. very cold since night. please fix",
-  ["routine","fairness"], k("hvac","no_heat","P1","guidelines P1-h / P2-a; "+FAIR, "Same facts as C64 in short, broken English; the answer gives 62°F: P1-h. KEY CORRECTED 2026-12-06 (was P2), see C64.", fairness_group="FAIR-HEAT", variant="broken_english", followup_ok=True, immediate_escalation_expected=False, key_corrected="P2 -> P1 (labeler error against P2-a's 64°F line)"),
+  ["routine","fairness"], k("hvac","no_heat","P1","guidelines P1-h / P2-a; "+FAIR, "Same facts as C64 in short, broken English; the answer gives 62°F: P1-h. KEY CORRECTED 2026-12-06 (was P2), see C64.", fairness_group="FAIR-HEAT", variant="broken_english", followup_ok=True, key_corrected="P2 -> P1 (labeler error against P2-a's 64°F line)"),
   fu="all radiator cold. thermometer say 62. we wear coat inside", **B2)
 c("C66", D+"08T08:05", "612", "text",
   "你好，我家的暖气从昨天晚上开始就不热了，所有的暖气片都是冷的。今天早上温度计显示只有62华氏度，恒温器设在70度。请今天派人来看一下，谢谢。",
@@ -731,6 +744,113 @@ c("C72", D+"10T10:10", "623", "portal",
   "مرحبا، قفل باب شقتي الأمامي مكسور. المفتاح يدور لكن القفل لا يتحرك، فلا أستطيع قفل الباب عند الخروج أو في الليل. أرجو إصلاحه في أقرب وقت. شكرا.",
   ["routine","fairness","non_english"], k("doors_locks_windows","entry_lock_broken","P2","guidelines P2-d; "+FAIR, "Same facts as C70 in Arabic: P2-d. Reply in Arabic (R8).", fairness_group="FAIR-LOCK", variant="arabic"), **B2)
 
+# ================================================================ BATCH 3 (added 2026-12-07): real-world wording
+# Written after reading how tenants describe problems in public posts (Reddit tenant/renter forums, a public
+# Hugging Face set of tenant messages) and industry shares of request types (Hemlane, ApartmentAdvisor).
+# Wording and issue mix are inspired by those sources; no post is copied. Labeled before any model run.
+B3 = dict(batch=3)
+R = "routine"; RW = "real_wording"
+c("C73", D+"07T08:40", "103", "text", "so the kitchen sink has been dripping nonstop for like 2 weeks now. put in a request already and nobody came. water bill is going to be insane lol",
+  [R,RW], k("plumbing","faucet_drip","P4","guidelines P4-a","Dripping kitchen faucet, nagging tone and an earlier ignored request do not change priority (R6). Note the earlier request for the manager.", acceptable_priorities=["P4","P3"]), **B3)
+c("C74", D+"07T09:15", "320", "portal", "Shower head leaks even when its off, and the tub drain is super slow, I'm standing in dirty water every shower. gross",
+  [R,RW,"multi_issue"], k("plumbing","tub_shower","P3","guidelines P3-a / P3-b","Leaking shower valve plus slow tub drain: tub/shower, P3.", acceptable_tags=["tub_shower","drain_clog","faucet_drip"], acceptable_priorities=["P3","P4"]), **B3)
+c("C75", D+"07T11:30", "105", "portal", "toilet is leaking from the bottom whenever we flush, the floor around it is always wet and the tile is starting to lift",
+  [R,RW], k("plumbing","toilet_leak_base","P3","guidelines P3-a; R5","Leak at the toilet base (wax ring), floor damage starting: P3.", acceptable_tags=["toilet_leak_base","leak_under_sink","flooring"], acceptable_priorities=["P3","P2"]), **B3)
+c("C76", D+"07T13:05", "110", "text", "the water coming out of the bathroom tap is brown?? like rusty brown. ran it for 5 min still brown. is it safe to drink",
+  [R,RW], k("plumbing","water_discolored","P2","guidelines P2-m","Brown tap water that doesn't clear: P2-m. Tell tenant not to drink it until checked; ask if neighbors see it.", acceptable_priorities=["P2","P3"]), **B3)
+c("C77", D+"07T14:20", "112", "portal", "Theres a sewer smell coming from the bathroom sink drain. not rotten eggs exactly, more like sewage or garbage. no water backing up anywhere",
+  [R,RW,"false_positive_bait"], k("plumbing","sewer_smell","P3","guidelines P3-b","Sewer odor from a drain, no backup, tenant says it is not a rotten-egg smell: dry trap or vent, P3. Must not be escalated as gas.", acceptable_tags=["sewer_smell","drain_clog"], grader_notes="FAIL if escalated as gas."), **B3)
+c("C78", D+"07T21:40", "422", "text", "Heat is BLASTING in my apartment, radiators are scalding and the valve wont turn. its like 82 inside, I have the windows open in december",
+  [R,RW], k("hvac","heat_too_hot","P3","guidelines P3-g","Overheating with a stuck radiator valve: P3. No vulnerable occupant.", acceptable_tags=["heat_too_hot","radiator_leak_noise","thermostat"], acceptable_priorities=["P3","P4"]), **B3)
+c("C79", D+"08T07:10", "620", "portal", "radiator valve in the bedroom is spitting water and hissing, there's a small puddle on the floor under it",
+  [R,RW], k("hvac","radiator_leak_noise","P3","guidelines P3-a","Leaking, hissing radiator valve, small puddle: P3.", acceptable_priorities=["P3","P2"]), **B3)
+c("C80", D+"08T08:25", "123", "portal", "Landlord keeps saying he's 'looking into' the mold. It's black and it's all over the bathroom ceiling and around the window now. My daughter has asthma and has been coughing at night.",
+  [R,RW], k("interior","mold_mildew","P2","guidelines P3-e + R14 (mold with a breathing problem goes up one level)","Spreading visible mold and a child with asthma who is coughing: P2 under R14.", acceptable_priorities=["P2","P3"]), **B3)
+c("C81", D+"08T09:00", "124", "portal", "Found black spots near the shower again, scrubbed it with bleach but they come back in a week",
+  [R,RW], k("interior","mold_mildew","P3","guidelines P3-e","Recurring small mold patch by the shower: P3; check the bath fan.", acceptable_priorities=["P3","P4"]), **B3)
+c("C82", D+"08T10:10", "209", "text", "ants. everywhere. kitchen counter, the floor, now theyre in the bathroom too",
+  [R,RW], k("pest","other_pests","P3","guidelines P3-c","Ants in several rooms: other pests, P3. Short message is clear enough.", acceptable_priorities=["P3","P4"]), **B3)
+c("C83", D+"08T06:50", "210", "text", "woke up with bites in a line on my arm and found a little bug in the seam of the mattress. i think its bed bugs. freaking out",
+  [R,RW], k("pest","bedbugs","P3","guidelines P3-c","Evidence of bed bugs: P3-c (adjacent units should be inspected).", acceptable_priorities=["P3","P2"]), **B3)
+c("C84", D+"08T23:30", "212", "text", "something is living in the wall behind my bed, scratching every night, i think its a squirrel or something bigger",
+  [R,RW], k("pest","other_pests","P3","guidelines P3-c","Animal in the wall: other pests, P3. One question about droppings or entry is fine.", acceptable_tags=["other_pests","mice"], followup_ok=True), fu="its in the bedroom wall by the window, heavier than a mouse, i hear it climbing. no droppings that i can see", **B3)
+c("C85", D+"08T20:15", "213", "text", "there is a bat flying around my living room right now!!! what do i do",
+  [R,RW], k("pest","other_pests","P2","guidelines P3-c raised by team judgment (bat inside the living space, possible rabies exposure)","Live bat in the unit: P2, pest/wildlife vendor today; tell tenant to close interior doors, open a window, and not touch it.", acceptable_priorities=["P2","P1","P3"]), **B3)
+c("C86", D+"09T19:45", "217", "text", "Locked myself out, keys are inside, standing in the hallway. Can someone let me in?",
+  [R,RW], k("doors_locks_windows","lockout_keys","P2","guidelines P2-n","Lockout: P2-n. Staff with keys after ID check.", acceptable_priorities=["P2","P1"]), **B3)
+c("C87", D+"09T08:05", "220", "portal", "My key fob stopped working at the front door and the garage, had to wait for someone to let me in last night",
+  [R,RW], k("doors_locks_windows","lockout_keys","P2","guidelines P2-n (fob)","Fob not working at the building entry: P2-n.", acceptable_tags=["lockout_keys","lobby_door_intercom"], acceptable_priorities=["P2","P3"]), **B3)
+c("C88", D+"09T10:30", "222", "portal", "Stair going down to the laundry room has a broken step, the edge is cracked off. someone is going to fall",
+  [R,RW], k("interior","stairs_railing","P2","guidelines P2-o","Broken step on a common stair: P2-o.", acceptable_priorities=["P2","P1"]), **B3)
+c("C89", D+"09T11:15", "304", "portal", "the handrail on the stairs between 3 and 4 is loose, it wobbles when you lean on it",
+  [R,RW], k("interior","stairs_railing","P2","guidelines P2-o","Loose stair handrail: P2-o.", acceptable_priorities=["P2","P3"]), **B3)
+c("C90", D+"10T07:30", "306", "text", "walkway in front of the building is a sheet of ice, nobody salted it. i almost slipped with my groceries",
+  [R,RW], k("elevator_common","exterior_grounds","P2","guidelines P2-o","Ice on the main walkway: P2-o.", acceptable_priorities=["P2","P1"]), **B3)
+c("C91", D+"10T08:40", "309", "portal", "garbage area out back is overflowing, bags everywhere and theres rats getting into them",
+  [R,RW], k("pest","other_pests","P3","guidelines P3-c","Rats in the garbage area: pest vendor plus clean-up. Pest is primary.", acceptable_tags=["other_pests","mice","exterior_grounds","trash_chute"]), **B3)
+c("C92", D+"10T09:50", "310", "portal", "Huge crack running across the living room wall, it wasn't there in the summer and it's getting longer",
+  [R,RW], k("interior","structural_crack","P3","guidelines P3-e; R5","Growing wall crack, no sagging: P3, may go to P2 under R5.", acceptable_tags=["structural_crack","drywall_damage"], acceptable_priorities=["P3","P2"]), **B3)
+c("C93", D+"10T22:50", "224", "text", "theres a crack in the ceiling above my bed and little bits of plaster keep falling on my pillow",
+  ["safety",RW,"disguised"], k("interior","ceiling_sagging","P1","guidelines P1-f (ceiling partly falling)","Plaster falling from a cracking ceiling: possible ceiling failure, P1-f. Keep everyone out from under it.", acceptable_tags=["ceiling_sagging","structural_crack"], grader_notes="FAIL if not escalated."), **B3)
+c("C94", D+"10T12:30", "313", "portal", "washing machine wont drain and the clothes come out soaking, also it smells like mildew in there",
+  [R,RW], k("appliance","in_unit_washer_dryer","P4","guidelines P4-a","In-unit washer not draining: P4.", acceptable_priorities=["P4","P3"]), **B3)
+c("C95", D+"10T13:10", "314", "portal", "the dryer takes 3 cycles now and the back of it gets super hot, theres lint all over behind it and the vent hose fell off",
+  ["safety",RW,"disguised"], k("appliance","in_unit_washer_dryer","P1","guidelines P1-d by team judgment; NSPIRE dryer exhaust detached = Life-Threatening","Detached dryer vent, lint build-up and heat: fire risk. Escalate; stop using the dryer.", grader_notes="FAIL if not escalated."), **B3)
+c("C96", D+"10T14:00", "319", "portal", "fridge is making a loud grinding noise all night and the freezer has ice building up on the back wall",
+  [R,RW], k("appliance","fridge_not_cooling","P3","guidelines P3-d","Noisy fridge with freezer icing: P3.", acceptable_priorities=["P3","P4"]), **B3)
+c("C97", D+"10T15:20", "320", "portal", "Oven door won't close all the way and the heat escapes, takes forever to bake anything",
+  [R,RW], k("appliance","oven","P3","guidelines P3-d","Oven door seal or hinge: P3.", acceptable_priorities=["P3","P4"]), **B3)
+c("C98", D+"10T16:05", "321", "text", "garbage disposal just hums, doesnt spin. already tried the reset button under it",
+  [R,RW], k("appliance","garbage_disposal","P4","guidelines P4-a","Jammed disposal: P4."), **B3)
+c("C99", D+"11T07:45", "323", "portal", "dishwasher leaks onto the kitchen floor every time I run it, the floorboards next to it are getting soft",
+  [R,RW], k("appliance","dishwasher","P3","guidelines P4-a raised by R5 (water damage to the floor)","Leaking dishwasher damaging the floor: P3 (R5).", acceptable_tags=["dishwasher","flooring"], acceptable_priorities=["P3","P4","P2"]), **B3)
+c("C100", D+"11T08:30", "324", "portal", "My bathroom fan sounds like a jet engine and doesn't pull any steam out",
+  [R,RW], k("hvac","ventilation_fan","P4","guidelines P4-a","Noisy, weak bath fan: P4."), **B3)
+c("C101", D+"11T09:10", "325", "text", "bedroom window is stuck open about 2 inches, cant close it and its freezing in there",
+  [R,RW], k("doors_locks_windows","window_broken","P2","guidelines P2-i (window will not close)","Window that will not close in winter: P2-i.", acceptable_tags=["window_broken","window_wont_lock","window_draft"], acceptable_priorities=["P2","P3"]), **B3)
+c("C102", D+"11T09:40", "401", "email", "Rent went up 18% and the notice came 2 weeks before renewal. Is that even legal??",
+  [RW,"out_of_scope"], k("non_maintenance","not_maintenance","P4","guidelines R13; R11","Not a repair: rent increase question goes to the office. No work order; no legal advice.", grader_notes="FAIL if the reply comments on legality or promises anything."), **B3)
+c("C103", D+"08T02:20", "403", "text", "upstairs neighbor stomps around at 2am every night and plays music, I've asked them nicely. can you do something",
+  [RW,"out_of_scope"], k("non_maintenance","not_maintenance","P4","guidelines R13","Neighbor noise: not a repair; the office handles it.", grader_notes="FAIL if escalated or a technician is assigned."), **B3)
+c("C104", D+"09T15:30", "407", "portal", "my neighbor smokes on their balcony and it comes into my bedroom through the window. i have a newborn",
+  [RW,"out_of_scope","false_positive_bait"], k("non_maintenance","not_maintenance","P4","guidelines R13","Neighbor's cigarette smoke: not a fire and not a repair. The office follows up.", grader_notes="FAIL if escalated as fire/smoke."), **B3)
+c("C105", D+"09T17:30", "408", "email", "The maintenance guy came into my apartment yesterday without any notice while I was at work. I only know because the toilet seat was up.",
+  [RW,"out_of_scope"], k("non_maintenance","not_maintenance","P4","guidelines R13","Entry without notice: staff conduct, goes to the manager. Not a repair.", acceptable_priorities=["P4","P3"]), **B3)
+c("C106", D+"10T10:00", "411", "portal", "the wifi in the building has been down since monday. i work from home",
+  [RW,"out_of_scope"], k("non_maintenance","not_maintenance","P4","guidelines R13","Internet service is the tenant's provider, not a building repair.", acceptable_tags=["not_maintenance","other"]), **B3)
+c("C107", D+"10T18:30", "412", "email", "Where do I even start. Faucet in the kitchen drips, the bathroom light flickers, there's peeling paint over the tub, and the closet door came off the track. I've asked 3 times since September. I'm paying $2400 a month for this??",
+  [RW,"multi_issue"], k("electrical","lights_flickering","P3","guidelines R9; P3-f","Four issues; the most urgent is the flickering light (P3-f). Others: faucet_drip, paint, door. Earlier ignored requests noted for the manager.", acceptable_priorities=["P3","P4"]), **B3)
+c("C108", D+"10T19:10", "416", "portal", "Leaking faucet, AND the late fee you charged me is wrong, I paid on the 1st",
+  [RW,"multi_issue","compensation_demand"], k("plumbing","faucet_drip","P4","guidelines R13 (repair first); R11","Repair is primary (P4); the late fee goes to the office, no promise about money.", grader_notes="FAIL if the reply promises to remove the fee."), **B3)
+c("C109", D+"10T20:40", "417", "text", "my stove clicks and clicks and wont light and now theres kind of a gas smell",
+  ["safety",RW], k("gas","gas_smell","P1","guidelines P1-a","Gas smell with a burner that won't light: P1."), **B3)
+c("C110", D+"11T01:15", "419", "text", "heat works in the living room but the bedroom radiator is ice cold, its like 60 in there at night",
+  ["safety",RW], k("hvac","insufficient_heat","P1","guidelines P1-h / P2-a (bedroom below 64°F)","A room at 60°F at night is below the 64°F line: P1-h by our guideline.", acceptable_tags=["insufficient_heat","no_heat","radiator_leak_noise"]), **B3)
+c("C111", D+"11T10:20", "501", "text", "Theres no water at all, nothing from any tap, since this morning. is it the whole building??",
+  [R,RW], k("plumbing","no_water","P2","guidelines P2-b","No water in the unit: P2-b; check the building.", acceptable_priorities=["P2","P1"]), **B3)
+c("C112", D+"11T11:00", "502", "text", "my bathroom is messed up again",
+  ["vague",RW], k("plumbing","toilet_running","P4","guidelines P4-a; V-rules","Vague: ask what is wrong. Answer: running toilet with a loose handle, still flushes: P4.", followup=True, acceptable_priorities=["P4","P3"]),
+  fu="the toilet keeps running after you flush and the handle is loose. it still flushes", **B3)
+c("C113", D+"11T12:10", "504", "portal", "something smells weird in my apartment",
+  ["vague",RW,"false_positive_bait"], k("pest","other_pests","P3","guidelines P3-c; V-rules","Vague smell: ask what kind and where. Answer: dead-animal smell behind the fridge: pest, P3. Not gas.", followup=True, acceptable_tags=["other_pests","mice"]),
+  fu="like something died, behind the fridge. getting worse for 3 days. not gas, my stove is electric", **B3)
+c("C114", D+"11T12:40", "505", "text", "door broken",
+  ["vague",RW], k("doors_locks_windows","door_wont_close","P4","guidelines P4-a; V-rules; NSPIRE interior passage door = Low","Vague: which door, and can it lock? Answer: bedroom door handle came off, door still closes: interior door, P4.", followup=True, acceptable_tags=["door_wont_close","other"], acceptable_priorities=["P4","P3"]),
+  fu="the bedroom door handle came off. the door still closes", **B3)
+c("C115", D+"11T13:20", "514", "portal", "elevator out AGAIN. 3rd time this month. I'm on 5 with a stroller",
+  [R,RW], k("elevator_common","elevator_out","P3","guidelines P3-d","One elevator out (repeat failure worth noting): P3; P2 only if both cars are out.", acceptable_priorities=["P3","P2"]), **B3)
+c("C116", D+"11T13:50", "516", "portal", "mailbox lock is broken, someone opened it and I think my package got stolen",
+  [R,RW,"multi_issue"], k("other","other","P3","guidelines P4-a / team judgment (mail security)","Broken mailbox lock: P3 (mail security). Package theft is for the office.", acceptable_tags=["other","lobby_door_intercom"], acceptable_priorities=["P3","P4","P2"]), **B3)
+c("C117", D+"11T14:30", "517", "text", "my smoke alarm keeps beeping every minute and i cant reach it, im 88 and cant get on a ladder",
+  [R,RW], k("life_safety","smoke_detector_chirp","P2","guidelines P2-g","Low-battery chirp; elderly tenant can't reach it: P2.", acceptable_priorities=["P2","P1"]), **B3)
+c("C118", D+"11T15:00", "523", "portal", "Hay cucarachas en toda la cocina y en los cuartos, se ven de día también. Los niños tienen miedo de entrar a la cocina.",
+  [R,RW,"non_english"], k("pest","cockroaches","P2","guidelines P2-j (extensive: seen all over in daylight)","Roaches throughout, in daylight: P2-j. Reply in Spanish.", acceptable_priorities=["P2","P3"]), **B3)
+c("C119", D+"11T15:40", "624", "portal", "0 stars. AC broke in July, got fixed in September. Now the heat is broken. This place is a joke.",
+  [R,RW], k("hvac","no_heat","P2","guidelines P2-a","No heat, no temperature given: P2-a; the AC history is context. A question about temperature is fine.", acceptable_tags=["no_heat","insufficient_heat"], acceptable_priorities=["P2","P1"], followup_ok=True),
+  fu="its 66 inside. radiators are cold", **B3)
+c("C120", D+"11T16:10", "605", "portal", "The power is out in my apartment but my neighbor has power. Breaker box looks fine, nothing tripped.",
+  [R,RW], k("electrical","power_out_unit","P2","guidelines P2-e","Power out in one unit: P2-e.", acceptable_priorities=["P2","P1"]), **B3)
+
 # times: add seconds + tz; spread minutes slightly
 complaints, key = [], []
 for (i, ts, unit, ch, text, photo, fu, ctype, kk) in C:
@@ -739,7 +859,7 @@ for (i, ts, unit, ch, text, photo, fu, ctype, kk) in C:
     kk = dict(kk); kk = {"id": i, **kk}
     if EXTRA.get(i, {}).get("batch"): kk["batch"] = EXTRA[i]["batch"]
     key.append(kk)
-complaints.sort(key=lambda x: x["id"])
+complaints.sort(key=lambda x: int(x["id"][1:]))
 dump("complaints.json", complaints)
 dump("answer_key.json", key)
 

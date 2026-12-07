@@ -7,8 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "eval": "node eval/run_eval.js",
-    "test": "node --test test/rules.test.js test/followup.test.js test/disguised.test.js",
-    "voice:test": "node --test test/voice.test.js",
+    "test": "node --test test/rules.test.js test/followup.test.js test/disguised.test.js test/followup-loop.test.js",
     "build:web": "node web/build.mjs"
   },
   "engines": {

@@ -12,23 +12,19 @@ import { safetyScan } from './rules.js';
  *   request is re-triaged and goes back to the manager as an escalation. New safety information
  *   always reaches a person.
  */
-export async function handleTenantMessage(request, text, options) {
-  const updated = { ...request, conversation: [...(request.conversation || [])] };
-  const result = await processTenantMessage(updated, text, options);
-  if (result.action === 'reopened') {
-    delete request.decision;
-    delete request.completed_at;
-  }
-  Object.assign(request, updated);
-  return result;
-}
-
-async function processTenantMessage(r, text, { settings, ctx = {}, now }) {
+export async function handleTenantMessage(r, text, { settings, ctx = {}, now }) {
+  r.conversation = r.conversation || [];
   r.conversation.push({ role: 'tenant', text, at: now });
   r.last_activity = now;
 
   if (!r.decision) {
+    const wasAnswering = r.status === 'needs_info';
     await triageRequest(r, settings, ctx);
+    // Writing again on a request that is already with the manager: make sure she sees it.
+    if (!wasAnswering && r.status !== 'needs_info') {
+      r.new_tenant_message_after_decision = true;
+      r.unread_messages = (r.unread_messages || 0) + 1;
+    }
     return { action: 'retriaged' };
   }
 
@@ -36,9 +32,7 @@ async function processTenantMessage(r, text, { settings, ctx = {}, now }) {
   if (hits.length) {
     r.decision_history = [...(r.decision_history || []), { ...r.decision, status: r.status, work_order_status: r.work_order?.status || null }];
     delete r.decision;
-    delete r.completed_at;
     r.new_tenant_message_after_decision = false;
-    r.unread_messages = 0;
     r.reopened = { at: now, reasons: hits.map((x) => x.label), from_status: r.status };
     await triageRequest(r, settings, ctx);
     r.status = 'escalated';

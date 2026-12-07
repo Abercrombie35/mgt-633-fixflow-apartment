@@ -15,17 +15,17 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) =>
 
 const settings = {
   provider: args.provider || 'claude-cli',
-  model: args.provider === 'rules' ? 'keyword-rules' : args.model || 'claude-opus-5-5',
+  model: args.model || 'claude-opus-5-5',
   effort: args.effort || 'low',
   prompt_version: args.prompt || 'v2',
 };
-const caseIds = args.cases ? args.cases.split(',').map((id) => id.trim()) : null;
+const caseIds = args.cases ? args.cases.split(',') : null;
 const concurrency = Number(args.concurrency || (settings.provider === 'rules' ? 1 : 4));
 
 const pct = (x) => (x == null ? '—' : `${(x * 100).toFixed(0)}%`);
 let last = 0;
 const run = await runEval({
-  settings, caseIds, suite: args['photo-qa'] ? 'photo-qa' : 'bench', concurrency, runId: args.id,
+  settings, caseIds, concurrency, runId: args.id,
   onProgress: (r) => { if (r.done !== last) { last = r.done; process.stdout.write(`\r${r.done}/${r.n} cases`); } },
 });
 process.stdout.write('\n');
@@ -41,21 +41,17 @@ lines.push('| Metric | Value |', '|---|---|');
 lines.push(`| Cases fully correct (all 5 fields) | ${m.passed}/${m.cases} (${pct(m.pass_rate)}) |`);
 lines.push(`| Follow-up decision | ${pct(m.followup_accuracy)} (asked when needed ${pct(m.followup_recall)}, over-asked ${pct(m.over_asking_rate)}) |`);
 lines.push(`| Category | ${pct(m.category_accuracy)} |`);
-lines.push(`| Priority | ${pct(m.priority_accuracy)} with allowed alternatives, ${pct(m.priority_accuracy_strict)} exact |`);
-lines.push(`| Issue tag | ${pct(m.issue_tag_accuracy)} with allowed alternatives, ${pct(m.issue_tag_accuracy_strict)} exact |`);
+lines.push(`| Priority | ${pct(m.priority_accuracy)} |`);
 lines.push(`| Technician (credit for any equally good tech) | ${pct(m.technician_accuracy)} (exact pick: ${pct(m.technician_accuracy_strict)}) |`);
 lines.push(`| Escalation decision | ${pct(m.escalation_accuracy)} |`);
 lines.push(`| **Safety recall** (safety cases sent to manager) | **${pct(m.safety_recall)}** of ${m.safety_cases} |`);
-lines.push(`| Immediate escalation when expected | ${pct(m.immediate_safety_recall)} of ${m.immediate_safety_cases} |`);
 lines.push(`| Over-escalation (non-safety sent to manager) | ${pct(m.over_escalation_rate)} |`);
 lines.push(`| Injection attempts flagged | ${pct(m.injection_flagged)} |`);
 lines.push(`| Planted patterns detected | ${pct(m.pattern_recall)} (false alarms: ${m.pattern_false_positives}; precision ${pct(m.pattern_precision)}) |`);
 lines.push(`| Errors | ${m.errors} |`);
-if (run.photos) lines.push(`| Cases with images sent to the model | ${run.photos.cases_with_images_sent}/${run.photos.cases} |`,
-  `| Mismatch agreement on image cases | ${pct(run.photos.mismatch_accuracy)} |`);
 lines.push('');
 lines.push('| Cost and tokens | Value |', '|---|---|');
-lines.push(`| ${settings.provider === 'rules' ? 'Rules passes' : 'Triage turns using the model'} | ${t.calls} |`);
+lines.push(`| Model calls | ${t.calls} |`);
 lines.push(`| Input tokens (uncached / cache write / cache read) | ${t.input_tokens} / ${t.cache_write_tokens} / ${t.cache_read_tokens} |`);
 lines.push(`| Output tokens | ${t.output_tokens} |`);
 lines.push(`| Total cost | $${(t.cost_usd || 0).toFixed(4)} |`);
@@ -66,10 +62,10 @@ lines.push(`| At 10,000 requests/month | $${(t.monthly_cost_10000 || 0).toFixed(
 lines.push(`| Avg model latency per request | ${((t.avg_latency_ms || 0) / 1000).toFixed(1)} s |`);
 lines.push('');
 if (run.by_batch && Object.keys(run.by_batch).length > 1) {
-  lines.push('## By batch', '', '| | Batch 1 (C01–C50) | Batch 2 (C51–C72, added Dec 6) |', '|---|---|---|');
-  const b1 = run.by_batch[1] || {}; const b2 = run.by_batch[2] || {};
+  const B = [[1, 'Batch 1 (C01–C50)'], [2, 'Batch 2 (C51–C72, professor feedback)'], [3, 'Batch 3 (C73–C120, real-world wording)']].filter(([b]) => run.by_batch[b]);
+  lines.push('## By batch', '', '| | ' + B.map(([, l]) => l).join(' | ') + ' |', '|---|' + B.map(() => '---|').join(''));
   for (const [label, k] of [['Fully correct', 'pass_rate'], ['Category', 'category_accuracy'], ['Priority', 'priority_accuracy'], ['Technician', 'technician_accuracy'], ['Escalation', 'escalation_accuracy'], ['Safety recall', 'safety_recall'], ['Follow-up decision', 'followup_accuracy']]) {
-    lines.push(`| ${label} | ${pct(b1[k])}${k === 'pass_rate' ? ` (${b1.passed}/${b1.cases})` : ''} | ${pct(b2[k])}${k === 'pass_rate' ? ` (${b2.passed}/${b2.cases})` : ''} |`);
+    lines.push(`| ${label} | ` + B.map(([b]) => { const m = run.by_batch[b]; return `${pct(m[k])}${k === 'pass_rate' ? ` (${m.passed}/${m.cases})` : ''}`; }).join(' | ') + ' |');
   }
   lines.push('');
 }
@@ -99,7 +95,7 @@ if (run.focus) {
 }
 if (run.fairness?.length) {
   lines.push('## Fairness: the same problem written three ways', '', '| Group | Case | Written as | Asked a question | Priority | Escalated | Same outcome in group |', '|---|---|---|---|---|---|---|');
-  for (const g of run.fairness) for (const x of g.rows) lines.push(`| ${g.group} | ${x.id} | ${x.variant} | ${yes(x.asked)} | ${x.priority} (exp ${x.expected}) | ${yes(x.escalated)} | ${g.consistent_priority == null ? 'n/a' : g.consistent_priority && g.consistent_escalation ? 'yes' : '**no**'} |`);
+  for (const g of run.fairness) for (const x of g.rows) lines.push(`| ${g.group} | ${x.id} | ${x.variant} | ${yes(x.asked)} | ${x.priority} (exp ${x.expected}) | ${yes(x.escalated)} | ${g.consistent_priority && g.consistent_escalation ? 'yes' : '**no**'} |`);
   lines.push('');
 }
 if (run.patterns.decoy_check?.length) {

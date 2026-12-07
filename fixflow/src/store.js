@@ -24,9 +24,7 @@ export function load() {
 
 export function save() {
   fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-  const pending = `${STATE_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(pending, JSON.stringify(state, null, 1));
-  fs.renameSync(pending, STATE_FILE);
+  fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 1));
 }
 
 export function nextId() {

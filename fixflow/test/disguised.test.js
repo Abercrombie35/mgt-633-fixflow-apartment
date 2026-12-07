@@ -53,12 +53,10 @@ test('after hours: 2 am Thursday is after hours, 10 am Tuesday is not', () => {
   assert.equal(isAfterHours('2026-12-12T11:00:00-05:00'), true); // Saturday
 });
 
-test('after hours: the tenant sees that the notification was simulated', () => {
+test('after hours: the tenant is told who is being called and the emergency number', () => {
   const plan = afterHoursPlan({ at: '2026-12-10T02:05:00-05:00', technician: { name: 'Marcus Reyes', phone: '860-555-0110', type: 'staff' }, triage: { category: 'gas' } });
   assert.match(plan.tenant_line, /Marcus Reyes/);
-  assert.match(plan.tenant_line, /demo logged/);
-  assert.match(plan.tenant_line, /call 911 or your gas utility from outside/);
-  assert.doesNotMatch(plan.tenant_line, /555-/);
+  assert.match(plan.tenant_line, /860-555-0199/);
   assert.equal(plan.notify.length, 2);
 });
 

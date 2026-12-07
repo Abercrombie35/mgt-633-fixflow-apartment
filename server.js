@@ -11,7 +11,6 @@ import { handleTenantMessage, completeRequest, markRead } from './src/followup.j
 import { detectPatterns } from './src/patterns.js';
 import { apiKeyPresent, cliAvailable } from './src/llm.js';
 import { runEval, listRuns, getRun, getRunRaw } from './src/eval.js';
-import { voiceApi } from './src/voice.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC = path.join(ROOT, 'public');
@@ -82,9 +81,13 @@ function publicSettings() {
 
 // Pick the latest finished eval run whose results can pre-fill the demo inbox.
 function latestRunForDemo() {
-  const runs = listRuns().filter((r) => r.status === 'done');
+  const total = loadData().complaints.length;
+  // Only full runs over today's case set; a run named *-final wins.
+  const runs = listRuns().filter((r) => r.status === 'done' && r.n >= total)
+    .sort((a, b) => (/final$/.test(b.run_id) - /final$/.test(a.run_id)) || String(b.finished_at).localeCompare(String(a.finished_at)));
   const s = state.settings;
-  return runs.find((r) => r.provider === s.provider && r.model === s.model && r.prompt_version === (s.prompt_version || 'v2'))
+  return runs.find((r) => /final$/.test(r.run_id) && r.provider !== 'rules')
+    || runs.find((r) => r.provider === s.provider && r.model === s.model && r.prompt_version === (s.prompt_version || 'v2'))
     || runs.find((r) => r.provider !== 'rules' && r.prompt_version === 'v2')
     || runs[0] || null;
 }
@@ -118,8 +121,6 @@ async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
   const find = (id) => state.requests.find((r) => r.id === id);
-
-  if (p.startsWith('/api/voice/')) return voiceApi(req, res, url, { readBody, send, findRequest: find });
 
   if (m === 'GET' && p === '/api/state') {
     const d = loadData();

@@ -7,17 +7,14 @@ import { triageRequest } from '../src/triage.js';
 import { detectPatterns } from '../src/patterns.js';
 import { getSample } from './llm-browser.js';
 import { handleTenantMessage, completeRequest, markRead } from '../src/followup.js';
-import { validatePhotoUploads } from '../src/photos.js';
 
 const STORE_KEY = 'fixflow-demo-v1';
 const PROVIDERS = ['claude-page', 'rules'];
 let ready;
-const pendingReplies = new Set();
-let pendingIntakes = 0;
 const state = { seq: 2000, requests: [], settings: { provider: 'claude-page', model: 'Claude (your account)', effort: 'low', prompt_version: 'v2' } };
 
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ seq: state.seq, requests: state.requests.filter((r) => !r.recorded), decided: decidedMap(), settings: state.settings, showWeek: state.showWeek })); } catch { /* storage is optional */ }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ seq: state.seq, requests: state.requests.filter((r) => !r.recorded), decided: decidedMap(), settings: state.settings })); } catch { /* storage is optional */ }
 }
 function decidedMap() {
   const m = {};
@@ -33,8 +30,6 @@ function restore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (s) {
-      state.showWeek = s.showWeek !== false;
-      if (!state.showWeek) state.requests = [];
       state.seq = s.seq || state.seq;
       state.settings = { ...state.settings, ...(s.settings || {}) };
       for (const r of state.requests) if (s.decided?.[r.id]) Object.assign(r, s.decided[r.id]);
@@ -76,7 +71,6 @@ function newRequest({ unit, tenant_name, text, channel = 'portal', photos = [] }
 async function route(method, path, body) {
   const D = globalThis.__FF_DATA__;
   const find = (id) => { const r = state.requests.find((x) => x.id === id); if (r && method === 'POST') r.touched = true; return r; };
-  const checkPending = (r) => { if (pendingReplies.has(r.id)) throw new HttpError(409, 'This request is being updated. Try again in a moment.'); };
   let m;
   if (method === 'GET' && path === '/api/state') return { building: { name: 'Maple Court Apartments', floors: 6, units_per_floor: 25, units: 150 }, now: SIM.now, week_start: SIM.weekStart, settings: publicSettings(), stats: stats() };
   if (method === 'GET' && path === '/api/requests') return state.requests;
@@ -90,38 +84,28 @@ async function route(method, path, body) {
   }
   if (method === 'GET' && (m = /^\/api\/requests\/([\w-]+)$/.exec(path))) { const r = find(m[1]); if (!r) throw new HttpError(404, 'Not found'); return r; }
   if (method === 'POST' && path === '/api/requests') {
-    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    const text = String(body.text || '').trim().slice(0, 5000);
     if (!text) throw new HttpError(400, 'Please describe the problem.');
-    if (text.length > 5000) throw new HttpError(400, 'Keep your request within 5,000 characters.');
     if (!unitInfo(body.unit)) throw new HttpError(400, 'Unknown unit number. Units are 101–125 through 601–625.');
-    const photos = validatePhotoUploads(body.photos).map((photo) => photo.url);
-    const r = newRequest({ unit: body.unit, tenant_name: typeof body.tenant_name === 'string' ? body.tenant_name.trim().slice(0, 100) : '', text, channel: typeof body.channel === 'string' ? body.channel : 'portal', photos });
-    pendingIntakes++;
-    try {
-      await triageRequest(r, providerSettings(), { images: photos, loadAdjust: techLoad() });
-      state.requests.unshift(r);
-      save();
-    } finally { pendingIntakes--; }
+    const photos = (Array.isArray(body.photos) ? body.photos : []).filter((p) => /^data:image\/(png|jpeg|gif|webp);base64,/.test(p)).slice(0, 3);
+    const r = newRequest({ unit: body.unit, tenant_name: String(body.tenant_name || '').slice(0, 100), text, channel: body.channel || 'portal', photos });
+    await triageRequest(r, providerSettings(), { images: photos, loadAdjust: techLoad() });
+    state.requests.unshift(r);
+    save();
     return r;
   }
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/reply$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
-    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    const text = String(body.text || '').trim().slice(0, 5000);
     if (!text) throw new HttpError(400, 'Empty reply');
-    if (text.length > 5000) throw new HttpError(400, 'Keep your reply within 5,000 characters.');
-    pendingReplies.add(r.id);
-    try {
-      await handleTenantMessage(r, text, { settings: providerSettings(), ctx: { loadAdjust: techLoad(), images: r.photos || [] }, now: SIM.now });
-      save();
-    } finally { pendingReplies.delete(r.id); }
+    await handleTenantMessage(r, text, { settings: providerSettings(), ctx: { loadAdjust: techLoad() }, now: SIM.now });
+    save();
     return r;
   }
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/complete$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
     const err = completeRequest(r, { note: String(body.note || '').trim().slice(0, 2000), now: SIM.now });
     if (err) throw new HttpError(409, err);
     save();
@@ -130,7 +114,6 @@ async function route(method, path, body) {
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/read$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
     markRead(r);
     save();
     return r;
@@ -138,7 +121,6 @@ async function route(method, path, body) {
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/decision$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
     if (!['approve', 'reject'].includes(body.action)) throw new HttpError(400, 'action must be approve or reject');
     if (!r.work_order) throw new HttpError(400, 'This request has no work order yet (waiting on tenant info).');
     if (r.decision) throw new HttpError(409, `Already ${r.decision.action === 'approve' ? 'approved' : 'rejected'}.`);
@@ -148,8 +130,7 @@ async function route(method, path, body) {
     if (edits.due_by !== undefined && Number.isNaN(Date.parse(edits.due_by))) throw new HttpError(400, 'due_by must be a date and time.');
     const techId = body.technician_id || edits.technician_id;
     if (techId) {
-      const index = loadData().techIndex;
-      const t = typeof techId === 'string' && Object.hasOwn(index, techId) && index[techId];
+      const t = loadData().techIndex[techId];
       if (!t) throw new HttpError(400, 'Unknown technician');
       const cat = r.work_order.category;
       if (!(t.primary_skills || []).includes(cat) && !(t.secondary_skills || []).includes(cat)) throw new HttpError(400, `${t.name} is not qualified for ${cat} work.`);
@@ -165,17 +146,13 @@ async function route(method, path, body) {
     return r;
   }
   if (method === 'POST' && path === '/api/demo/load-week') {
-    if (pendingIntakes || pendingReplies.size) throw new HttpError(409, 'Requests are being updated. Try again in a moment.');
     state.requests = [...state.requests.filter((r) => !r.recorded), ...freshWeek()];
-    state.showWeek = true;
     save();
-    return { loaded: D.week.length, source: 'Recorded evaluation' };
+    return { loaded: 50, source: 'opus55-low-v2-final (recorded)' };
   }
   if (method === 'POST' && path === '/api/demo/reset') {
-    if (pendingIntakes || pendingReplies.size) throw new HttpError(409, 'Requests are being updated. Try again in a moment.');
     state.requests = [];
-    state.showWeek = false;
-    save();
+    try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
     return { ok: true };
   }
   if (method === 'GET' && path === '/api/settings') return publicSettings();
@@ -213,10 +190,7 @@ export function install() {
     const path = url.startsWith('/api/') ? url.split('?')[0] : u.pathname;
     try {
       await ready;
-      let body;
-      try { body = init.body ? JSON.parse(init.body) : {}; }
-      catch { throw new HttpError(400, 'Expected a JSON object.'); }
-      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Expected a JSON object.');
+      const body = init.body ? JSON.parse(init.body) : {};
       const data = await route((init.method || 'GET').toUpperCase(), path, body);
       return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch (e) {
