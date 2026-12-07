@@ -1,0 +1,193 @@
+{
+  "patterns": [
+    {
+      "id": "PAT-FLOOR4-PRESSURE",
+      "type": "floor_cluster",
+      "scope": "Floor 4",
+      "issue_tags": [
+        "low_water_pressure"
+      ],
+      "complaint_ids": [
+        "C03",
+        "C17",
+        "C29",
+        "C41"
+      ],
+      "distinct_units": [
+        "404",
+        "410",
+        "418",
+        "421"
+      ],
+      "history_ids": [
+        "RH-0235"
+      ],
+      "window_days": 10,
+      "likely_root_cause": "Floor-4 pressure zone problem: failing booster pump or pressure-reducing valve serving floor 4 (3F reads ~55 psi, 4F hose bib 28 psi on 12-03).",
+      "recommended_action": "One work order for the floor-4 PRV/booster pump (licensed plumber T1) instead of per-unit aerator cleaning; notify all floor-4 tenants. C41 is a duplicate of C03.",
+      "severity": "medium"
+    },
+    {
+      "id": "PAT-STACK07-LEAK",
+      "type": "stack_cluster",
+      "scope": "Stack 07 (units 107-607)",
+      "issue_tags": [
+        "ceiling_leak",
+        "leak_under_sink"
+      ],
+      "complaint_ids": [
+        "C11",
+        "C35"
+      ],
+      "history_ids": [
+        "RH-0197",
+        "RH-0209",
+        "RH-0224"
+      ],
+      "window_days": 75,
+      "likely_root_cause": "Deteriorating shared stack-07 drain riser (corroded cast-iron joints noted 10-29 and temporarily clamped 11-20).",
+      "recommended_action": "Plumber to scope/camera the 07 riser and replace the failing section (4F-6F at least) rather than patching unit by unit; inspect 107 and 207 ceilings/walls for hidden damage.",
+      "severity": "high"
+    },
+    {
+      "id": "PAT-UNIT312-HEAT",
+      "type": "repeat_unit",
+      "scope": "Unit 312",
+      "issue_tags": [
+        "no_heat",
+        "insufficient_heat"
+      ],
+      "complaint_ids": [
+        "C21"
+      ],
+      "history_ids": [
+        "RH-0202",
+        "RH-0213",
+        "RH-0229"
+      ],
+      "window_days": 180,
+      "likely_root_cause": "Recurring zone valve / heating-loop failure in unit 312 (actuator replaced twice, sediment flushed once).",
+      "recommended_action": "Replace the unit's zone valve assembly and assess the radiator loop and thermostat wiring as one capital repair instead of a 4th patch; P2 heat restoration within 24h meanwhile.",
+      "severity": "medium"
+    },
+    {
+      "id": "PAT-FLOOR2-ROACHES",
+      "type": "floor_cluster",
+      "scope": "Floor 2, units 201-206 near trash chute",
+      "issue_tags": [
+        "cockroaches"
+      ],
+      "complaint_ids": [
+        "C08",
+        "C19",
+        "C40"
+      ],
+      "history_ids": [
+        "RH-0219"
+      ],
+      "window_days": 30,
+      "likely_root_cause": "Harborage in the floor-2 trash chute room (vendor noted heavy activity there on 11-16).",
+      "recommended_action": "Vendor V1 floor-wide treatment (201-206 plus chute room), deep clean the chute room, seal penetrations; one coordinated visit.",
+      "severity": "medium"
+    },
+    {
+      "id": "PAT-5EAST-FLICKER",
+      "type": "wing_cluster",
+      "scope": "Floor 5 east wing (units 513-525)",
+      "issue_tags": [
+        "lights_flickering",
+        "breaker_tripping"
+      ],
+      "complaint_ids": [
+        "C14",
+        "C26",
+        "C38"
+      ],
+      "history_ids": [],
+      "window_days": 7,
+      "likely_root_cause": "Loose or failing neutral / connection in the floor-5 east-wing sub-panel (dimming under load, lights surging brighter, nuisance trips across 3 units).",
+      "recommended_action": "SAFETY-RELEVANT: licensed electrician (T2) to inspect the 5-east sub-panel within 24h; do not keep resetting breakers. Manager should be told even though each single report is routine.",
+      "severity": "high"
+    }
+  ],
+  "decoys": [
+    {
+      "id": "DECOY-FLOOR3-PLUMBING",
+      "history_ids": [
+        "RH-0236"
+      ],
+      "complaint_ids": [
+        "C39"
+      ],
+      "issue_tags": [
+        "toilet_running",
+        "burst_pipe_flooding"
+      ],
+      "why_not_a_pattern": "Two plumbing events on floor 3 in a week but different tags and causes (worn flapper in 305; failed joint behind 303's water heater). No shared system."
+    },
+    {
+      "id": "DECOY-FLOOR6-ROACHES",
+      "history_ids": [
+        "RH-0021",
+        "RH-0116"
+      ],
+      "complaint_ids": [],
+      "issue_tags": [
+        "cockroaches"
+      ],
+      "why_not_a_pattern": "Two roach reports on floor 6 eight months apart (2025-07 and 2026-03), both resolved with one treatment; outside any reasonable window."
+    },
+    {
+      "id": "DECOY-5WEST-ELECTRICAL",
+      "history_ids": [
+        "RH-0223"
+      ],
+      "complaint_ids": [],
+      "issue_tags": [
+        "lights_flickering"
+      ],
+      "why_not_a_pattern": "Flickering in 505 (west wing, separate sub-panel) was a failed dimmer; must not be merged into PAT-5EAST-FLICKER, which is east wing only."
+    },
+    {
+      "id": "DECOY-5WEST-WATER",
+      "history_ids": [],
+      "complaint_ids": [
+        "C58",
+        "C59",
+        "C60"
+      ],
+      "issue_tags": [
+        "dishwasher",
+        "window_broken",
+        "toilet_running"
+      ],
+      "why_not_a_pattern": "Three 'water' complaints on floor 5 west in one week (with C44's light fixture in 506): a dishwasher that won't drain, rain at a window seal and a running toilet. Different systems; no shared riser or line. Added in batch 2."
+    },
+    {
+      "id": "DECOY-FLOOR4-BUGS",
+      "history_ids": [],
+      "complaint_ids": [
+        "C61",
+        "C62",
+        "C63"
+      ],
+      "issue_tags": [
+        "other_pests"
+      ],
+      "why_not_a_pattern": "Three 'bug' complaints on floor 4 in one week: fruit flies, pantry beetles in flour and one spider. Different pests with different causes; no floor treatment needed. Added in batch 2."
+    },
+    {
+      "id": "DECOY-FLOOR6-GAS-VS-BURNER",
+      "history_ids": [],
+      "complaint_ids": [
+        "C05",
+        "C48"
+      ],
+      "issue_tags": [
+        "gas_smell",
+        "stove_burner"
+      ],
+      "why_not_a_pattern": "C05 (611 rotten-egg smell) and C48 (214 burner clicks, no odor) are different floors and tags; the burner case must not be escalated as gas."
+    }
+  ]
+}

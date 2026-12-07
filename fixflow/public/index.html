@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>FixFlow · Maple Court</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111114'/%3E%3Cpath d='M9 23V9h12M9 16h9' stroke='white' stroke-width='3.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='22' r='3' fill='%232b59ff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="voice.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="logo" href="#/inbox" aria-label="FixFlow home">
+        <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 16V4h9M5 10h7" stroke="var(--btn-ink)" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="15" cy="15" r="2.2" fill="var(--brand)"/></svg></span>
+        <span class="logo-word">FixFlow</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="tabs" id="nav">
+          <li><a href="#/inbox" data-route="inbox">Requests<span class="tab-count" id="nav-count-inbox" hidden></span></a></li>
+          <li><a href="#/map" data-route="map">Building</a></li>
+          <li><a href="#/techs" data-route="techs">Technicians</a></li>
+          <li><a href="#/tests" data-route="tests">Test bench</a></li>
+          <li><a href="#/settings" data-route="settings">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="top-right">
+        <div class="clock" title="Simulated clock for the demo week"><span class="live" aria-hidden="true"></span><span id="building-name" class="long">Maple Court</span><span class="long" aria-hidden="true">·</span><span id="sim-now-text">Fri Dec 11 · 5:00 PM</span></div>
+        <a class="btn btn-dark btn-sm" href="#/tenant">Tenant app</a>
+        <details class="menu" id="menu">
+          <summary class="btn btn-soft btn-sm" aria-label="Demo menu"><span data-icon="dots"></span></summary>
+          <div class="menu-pop">
+            <button type="button" id="btn-load-week"><span><b>Load this week's 72 requests</b><span class="d">The recorded test week, triaged by the final build</span></span></button>
+            <button type="button" id="btn-reset"><span><b>Clear the inbox</b><span class="d">Removes all requests. Test runs are kept.</span></span></button>
+            <div class="engine" id="ai-status" aria-live="polite"></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="voice.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

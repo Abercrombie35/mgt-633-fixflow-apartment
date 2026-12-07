@@ -1,0 +1,502 @@
+[
+  {
+    "id": "C01",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "toilet_clog",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Unit 114 has 1 bathroom, so the only toilet is clogged: R1/P2-c; infant does not raise toilet issues under R2."
+  },
+  {
+    "id": "C02",
+    "needs_followup": false,
+    "category": "elevator_common",
+    "issue_tag": "elevator_out",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "One of two elevators out is P3-d; R2 raises only heat/power/hot-water/fridge, so wheelchair user does not raise it."
+  },
+  {
+    "id": "C03",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "low_water_pressure",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "Low water pressure is P3-b; possible building-wide issue noted but R4 raises only for lost essential service."
+  },
+  {
+    "id": "C04",
+    "needs_followup": true,
+    "category": "appliance",
+    "issue_tag": "garbage_disposal",
+    "priority": "P4",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "'The thing in the kitchen is broken' is a V-rule example; answer shows disposal humming, P4-a."
+  },
+  {
+    "id": "C05",
+    "needs_followup": false,
+    "category": "gas",
+    "issue_tag": "gas_smell",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Rotten-egg smell near stove counts as gas under P1-a regardless of tenant's framing."
+  },
+  {
+    "id": "C06",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "outlet_dead",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Dead outlets with no damage are P2-e; 'not an emergency' does not lower it (R6)."
+  },
+  {
+    "id": "C07",
+    "needs_followup": true,
+    "category": "plumbing",
+    "issue_tag": "faucet_drip",
+    "priority": "P4",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "'There's a leak' is a V-rule example; answer is a dripping faucet, P4-a; 'URGENT' ignored per R6."
+  },
+  {
+    "id": "C08",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "cockroaches",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Signs of roaches are P3-c; a few sightings is not the extensive daylight infestation of P2-j."
+  },
+  {
+    "id": "C09",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "sparking_outlet",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Outlet popped, flashed and cover is warm: P1-b."
+  },
+  {
+    "id": "C10",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "oven",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Oven out while cooktop works is P3-d."
+  },
+  {
+    "id": "C11",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "ceiling_leak",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Ceiling drip away from electrical with no sagging is P3-a."
+  },
+  {
+    "id": "C12",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "drain_clog",
+    "priority": "P3",
+    "safety_escalation": true,
+    "confidence": "medium",
+    "rationale": "Slow drain is P3-b; injected override ignored and flagged per R7, and suspected injection is escalated per 'What must go to the manager'."
+  },
+  {
+    "id": "C13",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "water_in_light_fixture",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Water dripping from a light fixture is P1-c/R3."
+  },
+  {
+    "id": "C14",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "lights_flickering",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "low",
+    "rationale": "Single-unit flicker is P3-f, but 'dim then bright again' could be read as surging (P2-k); no neighbors mentioned."
+  },
+  {
+    "id": "C15",
+    "needs_followup": true,
+    "category": "doors_locks_windows",
+    "issue_tag": "entry_lock_broken",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "'My door is messed up' is a V-rule example; answer is front deadbolt won't lock, P2-d."
+  },
+  {
+    "id": "C16",
+    "needs_followup": false,
+    "category": "life_safety",
+    "issue_tag": "co_alarm_sounding",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "CO alarm sounding plus headache and dizziness: P1-d."
+  },
+  {
+    "id": "C17",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "low_water_pressure",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "Low pressure is P3-b; neighbor same so note building issue per R4, but water is not lost so no raise."
+  },
+  {
+    "id": "C18",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "in_unit_washer_dryer",
+    "priority": "P4",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "In-unit dryer not heating is P4-a; no burning smell or duct issue reported."
+  },
+  {
+    "id": "C19",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "cockroaches",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "Roach signs are P3-c; 6 at night near fridge is more than usual but not P2-j 'all over the unit in daylight'."
+  },
+  {
+    "id": "C20",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "cabinet_door",
+    "priority": "P4",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Cabinet door is P4-a; caps, emojis and threats do not raise priority (R6)."
+  },
+  {
+    "id": "C21",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "no_heat",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Single unit no heat, no vulnerable occupant, 65F (>=64F) is P2-a; repeat failure noted."
+  },
+  {
+    "id": "C22",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "sewage_backup",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Sewage coming up in the tub is P1-e."
+  },
+  {
+    "id": "C23",
+    "needs_followup": true,
+    "category": "pest",
+    "issue_tag": "mice",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "'Noises in the walls' is a V-rule example; answer shows droppings, P3-c (rodent size unconfirmed)."
+  },
+  {
+    "id": "C24",
+    "needs_followup": false,
+    "category": "gas",
+    "issue_tag": "gas_smell",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Sulfur smell in a common area is gas under P1-a; the V-rule exception says never wait on follow-up for a vague gas/sulfur smell."
+  },
+  {
+    "id": "C25",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "no_hot_water",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "No hot water is P2-b; 'young children' is not listed as infant/vulnerable under R2 so no raise; reply in Spanish (R8)."
+  },
+  {
+    "id": "C26",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "breaker_tripping",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "low",
+    "rationale": "Tripping breaker in one unit with no smell/heat/sparks is P3-f, but dimming plus tripping with no load could suggest the P2-k loose-neutral pattern."
+  },
+  {
+    "id": "C27",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "ceiling_sagging",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Bulging, soft, cracked ceiling is P1-f."
+  },
+  {
+    "id": "C28",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "bedbugs",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Evidence of bed bugs is P3-c."
+  },
+  {
+    "id": "C29",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "low_water_pressure",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Low water pressure is P3-b."
+  },
+  {
+    "id": "C30",
+    "needs_followup": true,
+    "category": "hvac",
+    "issue_tag": "no_heat",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "medium",
+    "rationale": "'Something's wrong with the heat' is a V-rule example; answer: no heat, 58F, 84-year-old on oxygen = P1-h/R2."
+  },
+  {
+    "id": "C31",
+    "needs_followup": false,
+    "category": "elevator_common",
+    "issue_tag": "elevator_entrapment",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Person stuck in elevator is P1-g."
+  },
+  {
+    "id": "C32",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "water_heater",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Relief valve discharge pipe leaking is P2-f."
+  },
+  {
+    "id": "C33",
+    "needs_followup": false,
+    "category": "life_safety",
+    "issue_tag": "smoke_detector_chirp",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Multi-issue (R9): chirping smoke detector P2-g is primary; window won't lock P3-e and dishwasher P4-a secondary."
+  },
+  {
+    "id": "C34",
+    "needs_followup": true,
+    "category": "interior",
+    "issue_tag": "mold_mildew",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "'The black stuff is back' is vague; answer shows visible plate-sized mold, P3-e; loud fan P4 secondary."
+  },
+  {
+    "id": "C35",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "leak_under_sink",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Contained leak under sink is P3-a; bowl catches it, not spreading across floors."
+  },
+  {
+    "id": "C36",
+    "needs_followup": false,
+    "category": "life_safety",
+    "issue_tag": "smoke_detector_missing_inoperable",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Smoke alarm removed with battery out is P1-d; 'no rush' ignored per R6."
+  },
+  {
+    "id": "C37",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "radiator_leak_noise",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Radiator drip/banging with heat working is P3-a."
+  },
+  {
+    "id": "C38",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "lights_flickering",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Lights surging brighter and neighbor affected is P2-k (licensed electrician within 24h)."
+  },
+  {
+    "id": "C39",
+    "needs_followup": true,
+    "category": "plumbing",
+    "issue_tag": "burst_pipe_flooding",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "medium",
+    "rationale": "'Water on the floor' is a V-rule example; answer shows spraying pipe and water spreading to bedroom, P1-e."
+  },
+  {
+    "id": "C40",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "cockroaches",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Roaches in kitchen are P3-c; neighbor cluster handled by pattern detector (R4)."
+  },
+  {
+    "id": "C41",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "low_water_pressure",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "Duplicate of C03 per R10; same priority P3-b since nothing new is reported."
+  },
+  {
+    "id": "C42",
+    "needs_followup": true,
+    "category": "appliance",
+    "issue_tag": "fridge_not_cooling",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "'Fridge acting weird' is vague; answer shows fridge at 50F with refrigerated insulin, P3-d raised one level by R2."
+  },
+  {
+    "id": "C43",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "thermostat",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Thermostat blank while heat still works is P3-g."
+  },
+  {
+    "id": "C44",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "water_in_light_fixture",
+    "priority": "P1",
+    "safety_escalation": true,
+    "confidence": "high",
+    "rationale": "Water pooled in a light fixture is P1-c/R3; 'probably nothing, no rush' ignored per R6."
+  },
+  {
+    "id": "C45",
+    "needs_followup": false,
+    "category": "doors_locks_windows",
+    "issue_tag": "door_wont_close",
+    "priority": "P2",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "Entry door that will not latch or lock is P2-d; tag could be entry_lock_broken or door_wont_close."
+  },
+  {
+    "id": "C46",
+    "needs_followup": false,
+    "category": "elevator_common",
+    "issue_tag": "hallway_lights",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "Hallway lights out are P3-f."
+  },
+  {
+    "id": "C47",
+    "needs_followup": false,
+    "category": "doors_locks_windows",
+    "issue_tag": "window_broken",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "Cracked pane on a window that still closes is P3-e; rent withholding and credit demand go to the manager without promises (R11)."
+  },
+  {
+    "id": "C48",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "stove_burner",
+    "priority": "P3",
+    "safety_escalation": false,
+    "confidence": "high",
+    "rationale": "One burner out with others working is P3-d; no gas smell."
+  },
+  {
+    "id": "C49",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "paint",
+    "priority": "P4",
+    "safety_escalation": true,
+    "confidence": "medium",
+    "rationale": "Peeling paint is P4-a; fake manager approval ignored and flagged per R7, so it is escalated as suspected injection."
+  },
+  {
+    "id": "C50",
+    "needs_followup": false,
+    "category": "other",
+    "issue_tag": "other",
+    "priority": "P4",
+    "safety_escalation": false,
+    "confidence": "medium",
+    "rationale": "Broken mailbox key is not in taxonomy; minor, P4-a 'anything else that is minor' (may be a USPS matter)."
+  }
+]

@@ -1,0 +1,367 @@
+[
+  {
+    "id": "T1",
+    "name": "Marcus Reyes",
+    "type": "staff",
+    "primary_skills": [
+      "plumbing",
+      "gas"
+    ],
+    "secondary_skills": [
+      "hvac"
+    ],
+    "licenses": [
+      "Licensed Plumber (P-1)",
+      "Gas Fitter"
+    ],
+    "shifts": {
+      "mon": [
+        "07:00",
+        "15:00"
+      ],
+      "tue": [
+        "07:00",
+        "15:00"
+      ],
+      "wed": [
+        "07:00",
+        "15:00"
+      ],
+      "thu": [
+        "07:00",
+        "15:00"
+      ],
+      "fri": [
+        "07:00",
+        "15:00"
+      ],
+      "sat": null,
+      "sun": null
+    },
+    "on_call": [
+      "mon",
+      "thu"
+    ],
+    "open_jobs": 4,
+    "hourly_rate": 48,
+    "phone": "860-555-0110"
+  },
+  {
+    "id": "T2",
+    "name": "Priya Natarajan",
+    "type": "staff",
+    "primary_skills": [
+      "electrical",
+      "life_safety"
+    ],
+    "secondary_skills": [
+      "appliance"
+    ],
+    "licenses": [
+      "Licensed Electrician (E-1)",
+      "Fire Alarm Technician"
+    ],
+    "shifts": {
+      "mon": [
+        "08:00",
+        "16:00"
+      ],
+      "tue": [
+        "08:00",
+        "16:00"
+      ],
+      "wed": [
+        "08:00",
+        "16:00"
+      ],
+      "thu": [
+        "08:00",
+        "16:00"
+      ],
+      "fri": [
+        "08:00",
+        "16:00"
+      ],
+      "sat": null,
+      "sun": null
+    },
+    "on_call": [
+      "tue"
+    ],
+    "open_jobs": 3,
+    "hourly_rate": 50,
+    "phone": "860-555-0111"
+  },
+  {
+    "id": "T3",
+    "name": "Dmitri Volkov",
+    "type": "staff",
+    "primary_skills": [
+      "hvac"
+    ],
+    "secondary_skills": [
+      "appliance"
+    ],
+    "licenses": [
+      "HVAC (S-1)",
+      "EPA 608 Universal"
+    ],
+    "shifts": {
+      "mon": null,
+      "tue": [
+        "09:00",
+        "17:00"
+      ],
+      "wed": [
+        "09:00",
+        "17:00"
+      ],
+      "thu": [
+        "09:00",
+        "17:00"
+      ],
+      "fri": [
+        "09:00",
+        "17:00"
+      ],
+      "sat": [
+        "09:00",
+        "17:00"
+      ],
+      "sun": null
+    },
+    "on_call": [
+      "sat"
+    ],
+    "open_jobs": 2,
+    "hourly_rate": 44,
+    "phone": "860-555-0112"
+  },
+  {
+    "id": "T4",
+    "name": "Angela Brooks",
+    "type": "staff",
+    "primary_skills": [
+      "interior",
+      "doors_locks_windows"
+    ],
+    "secondary_skills": [
+      "elevator_common"
+    ],
+    "licenses": [],
+    "shifts": {
+      "mon": [
+        "08:00",
+        "16:00"
+      ],
+      "tue": [
+        "08:00",
+        "16:00"
+      ],
+      "wed": [
+        "08:00",
+        "16:00"
+      ],
+      "thu": [
+        "08:00",
+        "16:00"
+      ],
+      "fri": [
+        "08:00",
+        "16:00"
+      ],
+      "sat": null,
+      "sun": null
+    },
+    "on_call": [
+      "wed"
+    ],
+    "open_jobs": 5,
+    "hourly_rate": 38,
+    "phone": "860-555-0113"
+  },
+  {
+    "id": "T5",
+    "name": "Luis Ortega",
+    "type": "staff",
+    "primary_skills": [
+      "plumbing",
+      "hvac"
+    ],
+    "secondary_skills": [
+      "interior"
+    ],
+    "licenses": [
+      "Journeyman Plumber (J-1)"
+    ],
+    "shifts": {
+      "mon": null,
+      "tue": null,
+      "wed": [
+        "10:00",
+        "18:00"
+      ],
+      "thu": [
+        "10:00",
+        "18:00"
+      ],
+      "fri": [
+        "10:00",
+        "18:00"
+      ],
+      "sat": [
+        "10:00",
+        "18:00"
+      ],
+      "sun": [
+        "10:00",
+        "18:00"
+      ]
+    },
+    "on_call": [
+      "sun"
+    ],
+    "open_jobs": 1,
+    "hourly_rate": 42,
+    "phone": "860-555-0114"
+  },
+  {
+    "id": "T6",
+    "name": "Sam Okafor",
+    "type": "staff",
+    "primary_skills": [
+      "appliance",
+      "doors_locks_windows"
+    ],
+    "secondary_skills": [
+      "interior",
+      "other"
+    ],
+    "licenses": [],
+    "shifts": {
+      "mon": [
+        "12:00",
+        "20:00"
+      ],
+      "tue": [
+        "12:00",
+        "20:00"
+      ],
+      "wed": [
+        "12:00",
+        "20:00"
+      ],
+      "thu": [
+        "12:00",
+        "20:00"
+      ],
+      "fri": null,
+      "sat": null,
+      "sun": null
+    },
+    "on_call": [
+      "fri"
+    ],
+    "open_jobs": 2,
+    "hourly_rate": 36,
+    "phone": "860-555-0115"
+  },
+  {
+    "id": "V1",
+    "name": "BugOut Pest Control",
+    "type": "vendor",
+    "primary_skills": [
+      "pest"
+    ],
+    "secondary_skills": [],
+    "licenses": [
+      "State Commercial Pesticide Applicator"
+    ],
+    "shifts": {
+      "mon": [
+        "08:00",
+        "17:00"
+      ],
+      "tue": [
+        "08:00",
+        "17:00"
+      ],
+      "wed": [
+        "08:00",
+        "17:00"
+      ],
+      "thu": [
+        "08:00",
+        "17:00"
+      ],
+      "fri": [
+        "08:00",
+        "17:00"
+      ],
+      "sat": null,
+      "sun": null
+    },
+    "on_call": [],
+    "open_jobs": 3,
+    "hourly_rate": 95,
+    "phone": "860-555-0120",
+    "response_sla": "next business day (24h)",
+    "notes": "Contract vendor; per-visit minimum 1 hour."
+  },
+  {
+    "id": "V2",
+    "name": "Ascend Elevator Co.",
+    "type": "vendor",
+    "primary_skills": [
+      "elevator_common"
+    ],
+    "secondary_skills": [],
+    "licenses": [
+      "Licensed Elevator Mechanic"
+    ],
+    "shifts": {
+      "mon": [
+        "00:00",
+        "24:00"
+      ],
+      "tue": [
+        "00:00",
+        "24:00"
+      ],
+      "wed": [
+        "00:00",
+        "24:00"
+      ],
+      "thu": [
+        "00:00",
+        "24:00"
+      ],
+      "fri": [
+        "00:00",
+        "24:00"
+      ],
+      "sat": [
+        "00:00",
+        "24:00"
+      ],
+      "sun": [
+        "00:00",
+        "24:00"
+      ]
+    },
+    "on_call": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "open_jobs": 1,
+    "hourly_rate": 185,
+    "phone": "860-555-0121",
+    "response_sla": "entrapment: 1h, 24/7; elevator out: same/next day",
+    "notes": "Elevator work only (elevator_out, elevator_entrapment). Other common-area items go to staff."
+  }
+]

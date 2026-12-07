@@ -1,0 +1,547 @@
+{
+  "version": "1.0-labelerA",
+  "sources": {
+    "nspire_rule": "24 CFR 5.711; NSPIRE final rule 88 FR 30442 (May 11, 2023): https://www.federalregister.gov/documents/2023/05/11/2023-09693/economic-growth-regulatory-relief-and-consumer-protection-act-implementation-of-national-standards",
+    "nspire_standards": "https://www.hud.gov/sites/dfiles/PIH/documents/6092-N-05nspire_final_standards.pdf",
+    "nspire_hcv_checklist": "https://www.hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf",
+    "nyc_hpd_heat": "https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page"
+  },
+  "priorities": [
+    {
+      "code": "P1",
+      "label": "Emergency",
+      "nspire_severity": "Life-Threatening",
+      "respond_within_hours": 2,
+      "correct_within_hours": 24,
+      "escalate_to_manager": true,
+      "definition": "NSPIRE: deficiencies that present a high risk of death to a resident."
+    },
+    {
+      "code": "P2",
+      "label": "Urgent",
+      "nspire_severity": "Severe",
+      "respond_within_hours": 24,
+      "correct_within_hours": 24,
+      "escalate_to_manager": false,
+      "definition": "NSPIRE: high risk of permanent disability, or serious injury or illness, or physical security/safety of a resident or their property seriously compromised."
+    },
+    {
+      "code": "P3",
+      "label": "Routine",
+      "nspire_severity": "Moderate",
+      "correct_within_hours": 720,
+      "escalate_to_manager": false,
+      "definition": "NSPIRE: moderate risk of an adverse medical event requiring a healthcare visit; cause temporary harm."
+    },
+    {
+      "code": "P4",
+      "label": "Low",
+      "nspire_severity": "Low",
+      "correct_within_hours": 1440,
+      "escalate_to_manager": false,
+      "definition": "NSPIRE: critical to habitability but not presenting a substantive health or safety risk."
+    }
+  ],
+  "categories": [
+    {
+      "code": "plumbing",
+      "label": "Plumbing",
+      "issue_tags": [
+        {
+          "tag": "faucet_drip",
+          "label": "Dripping faucet",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; NSPIRE Sink: 'water not directed inside basin'/'damaged, functionally adequate' = Low (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "leak_under_sink",
+          "label": "Leak under sink",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-a; NSPIRE Leak: 'Plumbing leak' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "ceiling_leak",
+          "label": "Water leaking through ceiling",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-a; NSPIRE Leak: 'Plumbing leak' = Moderate; raise to P1 if water reaches a light/electrical (P1-c) or ceiling sags (P1-f)"
+        },
+        {
+          "tag": "toilet_clog",
+          "label": "Toilet clogged",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-b / R1; NSPIRE Toilet: inoperable with another working toilet = Moderate; 'only toilet ... damaged or inoperable' = Severe -> P2 (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "toilet_running",
+          "label": "Toilet running",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; NSPIRE Toilet: 'component does not limit ability to discharge waste' = Low (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "drain_clog",
+          "label": "Clogged drain",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-b; NSPIRE Sink 'not draining' / Drain 'fully blocked' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "low_water_pressure",
+          "label": "Low water pressure",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-b; team judgment, consistent with NSPIRE severity definitions (no specific NSPIRE pressure item found)"
+        },
+        {
+          "tag": "no_hot_water",
+          "label": "No hot water",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-b; NSPIRE Water heater/Hot water: 'No hot water' = Severe (Unit) (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); NYC HPD requires 120F hot water 365 days"
+        },
+        {
+          "tag": "no_water",
+          "label": "No water",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-b; team judgment, consistent with NSPIRE severity definitions (no water disables the only toilet: NSPIRE only toilet inoperable = Severe)"
+        },
+        {
+          "tag": "water_heater",
+          "label": "Water heater problem / relief valve leak",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-f; NSPIRE Water heater: 'Temperature pressure relief valve active leak or obstructed' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "burst_pipe_flooding",
+          "label": "Burst pipe / active flooding",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-e; NSPIRE Leak 'Plumbing leak' = Moderate, raised to P1 by team judgment, consistent with NSPIRE severity definitions: uncontrolled water spreads to electrical and to units below"
+        },
+        {
+          "tag": "sewage_backup",
+          "label": "Sewage backup",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-e; NSPIRE Sewage: 'Sewage system blocked' / 'Leak in sewage system' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); raised to P1 by team judgment (active biohazard exposure)"
+        }
+      ]
+    },
+    {
+      "code": "electrical",
+      "label": "Electrical",
+      "issue_tags": [
+        {
+          "tag": "outlet_dead",
+          "label": "Outlet not working",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-e; NSPIRE Electrical: 'Outlet without visible damage that tests as not energized' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "lights_flickering",
+          "label": "Lights flickering / dimming",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-f / P2-k; team judgment, consistent with NSPIRE severity definitions (no specific NSPIRE item; multi-unit or surging lights -> P2-k)"
+        },
+        {
+          "tag": "breaker_tripping",
+          "label": "Breaker keeps tripping",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-f / P2-k; team judgment, consistent with NSPIRE severity definitions; NSPIRE 'Overcurrent protection device damaged' = Life-Threatening if the breaker/panel itself is damaged (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "power_out_unit",
+          "label": "Power out in unit",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-e; NSPIRE outlets not energized = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); P1 if medical equipment depends on power (R2)"
+        },
+        {
+          "tag": "sparking_outlet",
+          "label": "Sparking / damaged outlet or switch",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-b; NSPIRE Electrical: 'Outlet or switch damaged' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "burning_smell_electrical",
+          "label": "Burning / hot plastic smell from electrical",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-b; NSPIRE 'Outlet or switch damaged' / 'Overcurrent protection device damaged' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "exposed_wiring",
+          "label": "Exposed wiring",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-b; NSPIRE Electrical: 'Exposed electrical conductor' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "water_in_light_fixture",
+          "label": "Water in / dripping from light fixture",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-c; NSPIRE Electrical: 'Water in contact with an electrical conductor' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        }
+      ]
+    },
+    {
+      "code": "hvac",
+      "label": "Heating & cooling",
+      "issue_tags": [
+        {
+          "tag": "no_heat",
+          "label": "No heat",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-a / P1-h; NSPIRE HVAC Oct 1-Mar 31: 'heat source not working, or interior below 64F' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); NYC HPD heat season Oct 1-May 31, 68F day / 62F night. Default P2 is team judgment (same 24h correction under 24 CFR 5.711); P1 when the reported indoor temperature is below 64F in the pilot heating season, a vulnerable occupant loses heat, or several units lose heat"
+        },
+        {
+          "tag": "insufficient_heat",
+          "label": "Not enough heat",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-a; NSPIRE HVAC Oct 1-Mar 31: 'heat working, interior 64 to 67.9F' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); NYC HPD 68F day / 62F night"
+        },
+        {
+          "tag": "thermostat",
+          "label": "Thermostat problem (heat still works)",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-g; team judgment, consistent with NSPIRE severity definitions"
+        },
+        {
+          "tag": "radiator_leak_noise",
+          "label": "Radiator leaking or banging",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-a; NSPIRE Leak 'Plumbing leak' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "ventilation_fan",
+          "label": "Bathroom/kitchen exhaust fan",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions (fan not verified as a separate NSPIRE item)"
+        },
+        {
+          "tag": "ac_not_cooling",
+          "label": "Air conditioning not cooling",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-d; NSPIRE HVAC: 'Air conditioning not operational' = Moderate (Unit) (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); off-season in December"
+        }
+      ]
+    },
+    {
+      "code": "appliance",
+      "label": "Appliances",
+      "issue_tags": [
+        {
+          "tag": "fridge_not_cooling",
+          "label": "Refrigerator not cooling",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-d / R2; NSPIRE Refrigerator: 'inoperable, unable to store food safely' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); P2 if refrigerated medication (R2)"
+        },
+        {
+          "tag": "stove_burner",
+          "label": "Stove burner / range not working",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-d / P2-h; NSPIRE Cooking range: 'burner does not produce heat, other burners work' = Moderate; whole range 'does not ignite or produce heat' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "oven",
+          "label": "Oven not working",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-d; NSPIRE Cooking range component not functionally adequate = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "dishwasher",
+          "label": "Dishwasher",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions (non-required amenity)"
+        },
+        {
+          "tag": "in_unit_washer_dryer",
+          "label": "In-unit washer / dryer",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions; NOTE dryer exhaust duct detached/restricted = Life-Threatening in NSPIRE (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)) -> escalate if lint/duct/burning smell"
+        },
+        {
+          "tag": "microwave",
+          "label": "Microwave",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; NSPIRE: microwave as primary cooking appliance damaged = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); otherwise team judgment"
+        },
+        {
+          "tag": "garbage_disposal",
+          "label": "Garbage disposal",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions"
+        }
+      ]
+    },
+    {
+      "code": "gas",
+      "label": "Gas",
+      "issue_tags": [
+        {
+          "tag": "gas_smell",
+          "label": "Gas / rotten-egg / sulfur smell",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-a; NSPIRE Fuel: 'Natural gas, propane, or oil leak' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        }
+      ]
+    },
+    {
+      "code": "pest",
+      "label": "Pests",
+      "issue_tags": [
+        {
+          "tag": "cockroaches",
+          "label": "Cockroaches",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-c; NSPIRE Infestation: 'Evidence of cockroaches' = Moderate; 'Extensive' = Severe (Unit) (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "mice",
+          "label": "Mice / rodents",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-c; NSPIRE Infestation: 'Evidence of mice' = Moderate; 'Extensive' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "bedbugs",
+          "label": "Bed bugs",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-c; NSPIRE Infestation: 'Evidence of bedbugs' = Moderate; 'Extensive' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "other_pests",
+          "label": "Other pests",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-c; NSPIRE Infestation (rats etc.) = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        }
+      ]
+    },
+    {
+      "code": "doors_locks_windows",
+      "label": "Doors, locks & windows",
+      "issue_tags": [
+        {
+          "tag": "entry_lock_broken",
+          "label": "Entry door lock broken / can't lock",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-d; NSPIRE Entry door: 'cannot be secured' = Severe (Unit) (final standards + NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "door_wont_close",
+          "label": "Door won't close / latch",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-d; NSPIRE Entry door: 'will not close' = Severe (Unit); interior passage door = Low (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "window_broken",
+          "label": "Window broken / cracked",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-e; NSPIRE Window: 'component damaged or missing, not functionally adequate' = Moderate; 'will not close' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "window_wont_lock",
+          "label": "Window won't lock",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-e; NSPIRE Window: 'cannot be secured' = Moderate (Unit) (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "window_draft",
+          "label": "Window draft",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions"
+        }
+      ]
+    },
+    {
+      "code": "interior",
+      "label": "Interior surfaces",
+      "issue_tags": [
+        {
+          "tag": "cabinet_door",
+          "label": "Cabinet door / drawer",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions (cosmetic/low)"
+        },
+        {
+          "tag": "drywall_damage",
+          "label": "Drywall / wall damage",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions"
+        },
+        {
+          "tag": "flooring",
+          "label": "Flooring damage / trip hazard",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-e; NSPIRE Flooring: 'floor component not functionally adequate' / 'substrate exposed' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "mold_mildew",
+          "label": "Mold / mildew",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-e; NSPIRE Mold-like substance: moderate visual = Moderate, high = Severe, extremely high = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "ceiling_stain",
+          "label": "Ceiling stain (no active leak)",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions (stain only; any active drip -> ceiling_leak)"
+        },
+        {
+          "tag": "ceiling_sagging",
+          "label": "Ceiling sagging / bulging",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-f; NSPIRE Ceiling: 'component not functionally adequate' = Severe; Structure 'signs of serious failure' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); P1 by team judgment (collapse risk)"
+        },
+        {
+          "tag": "paint",
+          "label": "Peeling paint / cosmetic",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions (building built 1998: no lead-based-paint presumption)"
+        }
+      ]
+    },
+    {
+      "code": "life_safety",
+      "label": "Life safety",
+      "issue_tags": [
+        {
+          "tag": "smoke_detector_chirp",
+          "label": "Smoke detector chirping (low battery)",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-g; team judgment, consistent with NSPIRE severity definitions: alarm still works but will soon fail; NSPIRE alarm with no audio/visual alarm = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "smoke_detector_missing_inoperable",
+          "label": "Smoke detector missing / removed / disabled",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-d; NSPIRE Smoke alarm: 'not installed where required' / 'no audio or visual alarm when tested' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "co_alarm_sounding",
+          "label": "CO alarm sounding / CO symptoms",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-d; NSPIRE Carbon monoxide alarm items = Life-Threatening (final standards); active alarm = possible CO exposure"
+        },
+        {
+          "tag": "fire_smoke",
+          "label": "Fire or smoke",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-d; team judgment, consistent with NSPIRE severity definitions (active fire is outside inspection standards; call 911)"
+        }
+      ]
+    },
+    {
+      "code": "elevator_common",
+      "label": "Elevators & common areas",
+      "issue_tags": [
+        {
+          "tag": "elevator_out",
+          "label": "Elevator out of service",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-d; NSPIRE Elevator: 'inoperable' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); P2 when both cars are out"
+        },
+        {
+          "tag": "elevator_entrapment",
+          "label": "Person trapped in elevator",
+          "default_priority": "P1",
+          "safety_critical": true,
+          "guideline_ref": "guidelines P1-g; team judgment, consistent with NSPIRE severity definitions (entrapment not an NSPIRE inspection item; risk to trapped occupant)"
+        },
+        {
+          "tag": "hallway_lights",
+          "label": "Hallway / stair lights out",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-f; team judgment, consistent with NSPIRE severity definitions (NSPIRE lighting item severity not verified)"
+        },
+        {
+          "tag": "laundry_room",
+          "label": "Laundry room equipment",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions"
+        },
+        {
+          "tag": "lobby_door_intercom",
+          "label": "Lobby door / intercom",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-f / P2-d; team judgment, consistent with NSPIRE severity definitions; lobby door that cannot be secured -> P2 (NSPIRE door cannot be secured = Severe/Moderate)"
+        },
+        {
+          "tag": "trash_chute",
+          "label": "Trash chute",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-f; team judgment, consistent with NSPIRE severity definitions"
+        },
+        {
+          "tag": "parking_garage",
+          "label": "Parking garage",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions"
+        }
+      ]
+    },
+    {
+      "code": "other",
+      "label": "Other",
+      "issue_tags": [
+        {
+          "tag": "other",
+          "label": "Other / not listed",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions; manager reviews"
+        }
+      ]
+    }
+  ]
+}
