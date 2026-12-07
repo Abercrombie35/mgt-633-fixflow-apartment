@@ -4,6 +4,8 @@ An AI assistant that does the intake-and-triage part of a property manager's job
 
 MGT 633 Final Project — **Path C** (a real web app outside the Claude window). All data is made up.
 
+**Live demo:** https://mgt-633-fixflow-apartment.vercel.app
+
 ## Run it (about 2 minutes)
 
 You need **Node.js 18 or newer** (`node --version`).
