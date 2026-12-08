@@ -1,13 +1,11 @@
 // Story 8 [8 SP]: Safety net in code for gas, electrical and flooding.
 // The point: safety must not depend on the AI noticing. A stand-in "AI" that calls every request routine
-// is plugged in through the Claude CLI provider (CLAUDE_BIN), and code must still escalate every hazard.
+// (test/helpers/fake-ai.js) is plugged in, and code must still escalate every hazard.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
 import { triageRequest } from '../src/triage.js';
 import { enforce, safetyScan } from '../src/rules.js';
+import { useFakeAi, FAKE_AI_SUPPORTED } from './helpers/fake-ai.js';
 
 const NOW = '2026-12-11T17:00:00-05:00';
 const request = (text) => ({ id: 'R-3001', unit: '214', tenant_name: 'T', submitted_at: NOW, channel: 'portal', text, conversation: [{ role: 'tenant', text, at: NOW }] });
@@ -24,22 +22,8 @@ const HAZARDS = [
   ['The carbon monoxide alarm is going off.', 'co', /carbon monoxide/],
 ];
 
-async function routineAi(t) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'fixflow-fake-ai-'));
-  const script = path.join(dir, 'fake-claude.mjs');
-  await writeFile(script, `process.stdin.resume(); process.stdin.on('end', () => process.stdout.write(JSON.stringify({ type: 'result', structured_output: ${JSON.stringify(ROUTINE)}, usage: { input_tokens: 10, output_tokens: 10 }, total_cost_usd: 0 })));\n`);
-  const bin = path.join(dir, 'claude');
-  await writeFile(bin, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`);
-  await chmod(bin, 0o755);
-  const prev = process.env.CLAUDE_BIN;
-  process.env.CLAUDE_BIN = bin;
-  t.after(async () => { if (prev === undefined) delete process.env.CLAUDE_BIN; else process.env.CLAUDE_BIN = prev; await rm(dir, { recursive: true, force: true }); });
-  return { provider: 'claude-cli', model: 'fake-routine-ai', effort: 'low', prompt_version: 'v2' };
-}
-
-// The stand-in AI is a shell script, so this end-to-end check runs on macOS and Linux.
-test('code escalates every hazard even when the AI calls it routine', { skip: process.platform === 'win32' }, async (t) => {
-  const settings = await routineAi(t);
+test('code escalates every hazard even when the AI calls it routine', { skip: !FAKE_AI_SUPPORTED }, async (t) => {
+  const settings = await useFakeAi(t, ROUTINE);
   const control = request('The cabinet door under my sink came off its hinge.');
   await triageRequest(control, settings);
   assert.equal(control.status, 'awaiting_approval', 'the stand-in AI is used for ordinary requests');
