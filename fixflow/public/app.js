@@ -343,7 +343,7 @@ function requestRow(r, opts = {}) {
       r.new_tenant_message_after_decision || r.reopened || r.after_hours || r.checks?.photo_mismatch || (r.status === 'needs_info' && r.checks?.watch) ? h('div', { class: 'rq-m' },
         r.new_tenant_message_after_decision ? h('span', { class: 'chip chip-blue' }, 'New message from tenant') : null,
         r.reopened && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, 'Reopened by tenant') : null,
-        r.after_hours && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, 'After hours: on-call phoned') : null,
+        r.after_hours && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, r.after_hours.technician_phoned === false ? 'After hours: no tech on call' : 'After hours: on-call phoned') : null,
         r.checks?.photo_mismatch ? h('span', { class: 'chip chip-amber' }, 'Photo and words disagree') : null,
         r.status === 'needs_info' && r.checks?.watch ? h('span', { class: 'chip chip-amber' }, `Possible water: call if no answer in ${r.checks.watch.minutes} min`) : null) : null),
     opts.compact ? null : h('div', { class: 'rq-r' }, prioBadge(t.priority), stateLabel(r.status))));

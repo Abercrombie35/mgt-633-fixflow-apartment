@@ -142,14 +142,17 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
       : `${triage.tenant_reply ? `${triage.tenant_reply}\n\n` : ''}In English: ${steps}`;
   }
 
-  // Code picks technician (even for escalations, so the manager has a ready recommendation)
-  const technician = recommendTechnician({ category: triage.category, issue_tag: triage.issue_tag, priority: triage.priority, submitted_at: req.submitted_at }, ctx.loadAdjust);
+  // Code picks technician (even for escalations, so the manager has a ready recommendation).
+  // Availability counts from the latest tenant message: a hazard reported at 2 am on an older request
+  // needs someone who can come at 2 am, not someone who was on shift when it was first reported.
+  const at = req.last_activity || req.submitted_at;
+  const technician = recommendTechnician({ category: triage.category, issue_tag: triage.issue_tag, priority: triage.priority, submitted_at: at }, ctx.loadAdjust);
 
   // Coverage check (code): is a qualified tech actually available inside the response window?
   const pdef = loadData().priorityIndex[triage.priority];
   const windowH = pdef?.respond_within_hours ?? pdef?.correct_within_hours;
   if (technician && windowH && (triage.priority === 'P1' || triage.priority === 'P2')) {
-    const waitH = technician.available_at ? (Date.parse(technician.available_at) - Date.parse(req.submitted_at)) / 3600e3 : Infinity;
+    const waitH = technician.available_at ? (Date.parse(technician.available_at) - Date.parse(at)) / 3600e3 : Infinity;
     if (waitH > windowH) {
       technician.coverage_gap = `No qualified on-call technician within ${windowH} h (earliest: ${technician.available_at || 'none this week'}). Call an outside emergency contractor${triage.category === 'gas' ? ' and the gas utility' : ''}.`;
       if (triage.priority === 'P1') {
@@ -163,7 +166,7 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
   } else triage.photo_mismatch = '';
 
   // After hours (code): a person is phoned now, and the tenant is told who is coming and who to call.
-  const after = status === 'escalated' && (triage.safety_critical || triage.priority === 'P1') ? afterHoursPlan({ at: req.last_activity || req.submitted_at, technician, triage, emergency }) : null;
+  const after = status === 'escalated' && (triage.safety_critical || triage.priority === 'P1') ? afterHoursPlan({ at, technician, triage, emergency }) : null;
   if (after) triage.tenant_reply = `${triage.tenant_reply}\n\n${english ? '' : 'In English: '}${after.tenant_line}`;
 
   const p = loadData().priorityIndex[triage.priority];

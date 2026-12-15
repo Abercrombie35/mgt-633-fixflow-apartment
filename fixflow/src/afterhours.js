@@ -1,7 +1,8 @@
 // What happens when something urgent arrives outside office hours. Decided by CODE.
 // The manager is not expected to be watching the app at 2 am, so an escalation outside office
 // hours phones the on-call technician and the manager straight away, and the tenant is told,
-// in the same reply, who is coming and which number to call if nobody calls back.
+// in the same reply, who is coming and which number to call if nobody calls back. If no qualified
+// technician can respond in time, the tenant is told that instead of a name.
 // (In this class build the calls and texts are simulated and logged on the request.)
 import { localParts } from './data.js';
 
@@ -19,20 +20,50 @@ export function isAfterHours(iso) {
   return !OFFICE.days.includes(lp.day) || lp.minutes < OFFICE.open || lp.minutes >= OFFICE.close;
 }
 
+// "8:00 am" for a local ISO time.
+function clock(iso) {
+  const m = localParts(iso).minutes;
+  const h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 export function afterHoursPlan({ at, technician, triage, emergency = false }) {
   if (!at || !isAfterHours(at)) return null;
-  const tech = technician && technician.type !== 'vendor' ? technician : null;
+  // Only a technician who can actually respond in time is phoned and named to the tenant. When code found
+  // no qualified technician inside the response window (technician.coverage_gap), nobody off duty is named:
+  // the manager is phoned to send an outside emergency contractor, and the tenant is told exactly that.
+  const reachable = technician && !technician.coverage_gap ? technician : null;
+  const how = reachable?.available_how;
+  const onCall = !how || how === 'on call today' || how === '24/7 service';
+  const role = !reachable ? null
+    : reachable.type === 'vendor' ? 'Vendor emergency line'
+      : onCall ? 'On-call technician'
+        : how === 'on shift now' ? 'Technician on shift'
+          : `Technician starting at ${clock(reachable.available_at)}`;
+  const who = !reachable ? null
+    : reachable.type === 'vendor' ? 'our on-call team'
+      : onCall ? `our on-call technician, ${reachable.name},`
+        : how === 'on shift now' ? `our technician on duty, ${reachable.name},`
+          : `our technician ${reachable.name}, who starts at ${clock(reachable.available_at)},`;
   const notify = [];
-  if (technician) notify.push({ who: technician.type === 'vendor' ? 'Vendor emergency line' : 'On-call technician', name: technician.name, phone: technician.phone, how: 'Automatic phone call and text now, repeated every 5 minutes until someone answers' });
-  notify.push({ who: 'Property manager', name: 'Manager', phone: OFFICE.manager_phone, how: 'Text and phone call now, whatever the hour' });
+  if (reachable) notify.push({ who: role, name: reachable.name, phone: reachable.phone, how: 'Automatic phone call and text now, repeated every 5 minutes until someone answers' });
+  notify.push({
+    who: 'Property manager', name: 'Manager', phone: OFFICE.manager_phone,
+    how: reachable ? 'Text and phone call now, whatever the hour' : 'Text and phone call now, whatever the hour: no technician is on call, so send an outside emergency contractor',
+  });
   const gas = triage.category === 'gas';
   const tenant_line = [
-    `It's after office hours, so we are phoning ${tech ? `our on-call technician, ${tech.name},` : 'our on-call team'} and the building manager right now.`,
+    reachable
+      ? `It's after office hours, so we are phoning ${who} and the building manager right now.`
+      : "It's after office hours and no technician who can handle this is on call right now, so we are phoning the building manager, who will send an emergency contractor.",
     `If nobody calls you back within ${OFFICE.callback_minutes} minutes, call our 24-hour emergency line at ${OFFICE.emergency_line}.`,
     gas ? 'Do not wait for us to call 911 or the gas company if you smell gas.' : emergency ? 'If anyone is in danger, call 911 first.' : '',
   ].filter(Boolean).join(' ');
   return {
-    summary: `After hours: phoned ${technician ? technician.name : 'the on-call team'} and the manager at once`,
+    summary: reachable
+      ? `After hours: phoned ${reachable.name} and the manager at once`
+      : 'After hours: no technician on call, so the manager was phoned at once to send an emergency contractor',
+    technician_phoned: Boolean(reachable),
     notify,
     tenant_line,
     simulated: true,

@@ -116,7 +116,7 @@ Plain-language priority guide the agent reads, quoting/paraphrasing public sourc
     "overrides": [ {"field": "priority", "from": "P3", "to": "P1", "rule": "SAFETY-NET: gas keyword"} ],
     "escalation_reasons": ["…"]
   },
-  "technician": { "id": "T1", "name": "…", "reason": "…", "available_at": "…", "alternatives": [{"id":"T5","name":"…","available_at":"…"}] },
+  "technician": { "id": "T1", "name": "…", "reason": "…", "available_at": "…", "available_how": "on call today", "alternatives": [{"id":"T5","name":"…","available_at":"…"}] },
   "work_order": { "number": "WO-26-1001", "title": "…", "description": "…", "category": "…", "priority": "P3",
                   "due_by": "…", "technician_id": "T1", "access_notes": "…", "status": "draft" | "approved" | "rejected" },
   "history": [ /* repair_history rows for this unit, newest first, max 10 */ ],
