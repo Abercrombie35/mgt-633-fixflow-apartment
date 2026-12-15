@@ -4,56 +4,63 @@
 import { loadData, unitInfo, unitHistory, addHours } from './data.js';
 import { callModel } from './llm.js';
 import { systemPrompt, userPrompt, outputSchema } from './prompt.js';
-import { enforce, safetyInstructions } from './rules.js';
+import { enforce, safetyInstructions, isEmergency, strip911 } from './rules.js';
 import { recommendTechnician } from './technicians.js';
 import { afterHoursPlan } from './afterhours.js';
-import { rulesTriage } from './baseline.js';
 
 export const DEFAULT_SETTINGS = {
-  provider: process.env.FIXFLOW_PROVIDER || (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? 'anthropic' : 'claude-cli'),
+  provider: process.env.FIXFLOW_PROVIDER || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : 'claude-cli'),
   model: process.env.FIXFLOW_MODEL || 'claude-opus-5-5',
   effort: process.env.FIXFLOW_EFFORT || 'low',
   prompt_version: 'v2',
 };
 
 function validateShape(o) {
-  for (const k of ['needs_followup', 'safety_critical', 'injection_suspected']) {
-    if (typeof o?.[k] !== 'boolean') throw new Error(`Model output needs a boolean "${k}"`);
-  }
-  for (const k of ['category', 'issue_tag', 'priority', 'summary', 'tenant_reply']) {
-    if (typeof o[k] !== 'string' || !o[k].trim()) throw new Error(`Model output needs text for "${k}"`);
-  }
-  if (!Number.isFinite(o.confidence) || o.confidence < 0 || o.confidence > 1) throw new Error('Model output needs a confidence from 0 to 1');
-  const questions = stringList(o.followup_questions, 3, 500);
-  if (o.needs_followup && !questions.length) throw new Error('Model asked for follow-up without a question');
+  const need = ['needs_followup', 'category', 'issue_tag', 'priority', 'summary', 'tenant_reply'];
+  for (const k of need) if (o?.[k] === undefined) throw new Error(`Model output missing "${k}"`);
   return {
-    needs_followup: o.needs_followup,
-    followup_questions: o.needs_followup ? questions : [],
-    category: o.category.trim(),
-    issue_tag: o.issue_tag.trim(),
-    secondary_tags: stringList(o.secondary_tags, 10, 80),
-    priority: o.priority.trim().toUpperCase(),
+    needs_followup: Boolean(o.needs_followup),
+    followup_questions: Array.isArray(o.followup_questions) ? o.followup_questions.slice(0, 3).map(String) : [],
+    category: String(o.category),
+    issue_tag: String(o.issue_tag),
+    secondary_tags: Array.isArray(o.secondary_tags) ? o.secondary_tags.map(String) : [],
+    priority: String(o.priority).toUpperCase(),
     guideline_ref: String(o.guideline_ref || ''),
-    safety_critical: o.safety_critical,
-    safety_reasons: stringList(o.safety_reasons, 10, 500),
-    confidence: o.confidence,
+    safety_critical: Boolean(o.safety_critical),
+    safety_reasons: Array.isArray(o.safety_reasons) ? o.safety_reasons.map(String) : [],
+    confidence: Math.max(0, Math.min(1, Number(o.confidence ?? 0.5))),
     summary: String(o.summary || ''),
     reasoning: String(o.reasoning || ''),
     tenant_reply: String(o.tenant_reply || ''),
-    injection_suspected: o.injection_suspected,
-    photo_mismatch: typeof o.photo_mismatch === 'string' ? o.photo_mismatch.trim().slice(0, 1000) : '',
+    injection_suspected: Boolean(o.injection_suspected),
+    photo_mismatch: String(o.photo_mismatch || '').trim(),
     reply_language: String(o.reply_language || 'en').trim().toLowerCase().slice(0, 5) || 'en',
   };
 }
 
-function stringList(value, limit, maxLength) {
-  if (!Array.isArray(value)) return [];
-  const strings = value.filter((item) => typeof item === 'string').map((item) => item.trim().slice(0, maxLength)).filter(Boolean);
-  return [...new Set(strings)].slice(0, limit);
+const MAX_ROUNDS = 2;
+
+// Keep replies phone-sized even if the model writes too much: drop any questions it put in the
+// reply (the app lists them separately) and keep at most `max` sentences.
+export function tidyReply(text, { hasQuestions = false, max = 2 } = {}) {
+  let t = String(text || '').trim();
+  if (!t) return t;
+  const parts = t.match(/[^.!?。！？]+[.!?。！？]*[\s]*/g) || [t];
+  let kept = parts.map((x) => x.trim()).filter(Boolean);
+  if (hasQuestions) kept = kept.filter((x) => !/[?？]\s*$/.test(x) && !/\(\d\)|please tell us:|to help us/i.test(x));
+  if (!kept.length) kept = [parts[0].trim()];
+  return kept.slice(0, max).join(' ');
+}
+
+function stoppedAskingReply(status, lang = 'en') {
+  if (status === 'escalated') {
+    return 'Thank you, that is enough detail. We have sent your request to the building manager, who will contact you directly. You do not need to send anything else.';
+  }
+  return 'Thank you, that is enough detail. Your request is with the building manager to approve and schedule, and you will see updates here.';
 }
 
 function parseDataUrl(u) {
-  const m = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-zA-Z0-9+/=]+)$/.exec(u || '');
+  const m = /^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/.exec(u || '');
   return m ? { media_type: m[1], data: m[2] } : null;
 }
 
@@ -74,48 +81,64 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
   let res;
   let attempts = 0;
   const totals = { input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, cost_usd: 0, latency_ms: 0 };
+  let lastErr = null;
   let triageRaw = null;
   while (attempts < 2 && !triageRaw) {
     attempts++;
     try {
       res = await callModel({ provider: settings.provider, model: settings.model, effort: settings.effort, system, user, schema, images, request: req });
       for (const k of ['input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens']) totals[k] += res.usage[k] || 0;
-      if (totals.cost_usd !== null) totals.cost_usd = res.cost_usd == null ? null : totals.cost_usd + res.cost_usd;
+      totals.cost_usd += res.cost_usd || 0;
       totals.latency_ms += res.latency_ms || 0;
       if (res.usage.estimated) { totals.estimated = true; totals.cost_usd = null; }
       triageRaw = validateShape(res.output);
-    } catch { /* Retry an unavailable model or malformed result once. */ }
+    } catch (e) {
+      lastErr = e;
+    }
   }
 
-  const photosAttached = req.photos?.length || 0;
-  const imagesSent = triageRaw && settings.provider !== 'rules' ? res.images_sent ?? images.length : 0;
-  const priorMismatch = req.checks?.photo_mismatch;
-  const keptPhotoHazard = Boolean(photosAttached && priorMismatch && req.triage?.priority === 'P1');
-  const candidate = triageRaw || {
-    ...rulesTriage(req), needs_followup: false, followup_questions: [], confidence: 0,
-    summary: 'Automatic triage unavailable. Manager review needed.',
-    reasoning: 'The model did not return a valid result after two attempts. The built-in rules checked the report.',
-    tenant_reply: 'Thanks, we received your request. The manager will review it personally.',
-  };
-  if (keptPhotoHazard && candidate.priority !== 'P1' && !candidate.safety_critical) {
-    Object.assign(candidate, { category: req.triage.category, issue_tag: req.triage.issue_tag, priority: 'P1', safety_critical: true,
-      safety_reasons: [...candidate.safety_reasons, 'An earlier review flagged a possible hazard in an attached photo. Manager confirmation is needed.'] });
-  }
-  const enforced = enforce(candidate, { tenantText, tenantName: req.tenant_name, round, submittedAt: req.submitted_at });
+  let enforced;
   if (!triageRaw) {
-    enforced.checks.model_failed = true;
-    enforced.checks.escalation_reasons.push('AI triage unavailable or invalid after two attempts. Review manually.');
+    // Model failed twice: escalate to the manager rather than guess.
+    enforced = enforce({
+      needs_followup: false, followup_questions: [], category: 'other', issue_tag: 'other', secondary_tags: [], priority: 'P2',
+      guideline_ref: '', safety_critical: false, safety_reasons: [], confidence: 0, summary: 'Automatic triage failed — needs manual review',
+      reasoning: `The AI step failed: ${lastErr?.message || 'unknown error'}`, tenant_reply: 'Thanks, we received your request. The manager will review it personally.', injection_suspected: false,
+    }, { tenantText, round });
+    enforced.checks.escalation_reasons.push(`AI step failed: ${lastErr?.message || 'unknown error'}`);
     enforced.status = 'escalated';
+  } else {
+    // Never ask the same question twice, and never leave a tenant waiting with no question.
+    // If the model has nothing new to ask after the tenant answered, stop asking and hand it to the manager.
+    let effRound = round;
+    if (triageRaw.needs_followup) {
+      const norm = (q) => String(q).toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g, ' ').trim();
+      const asked = new Set((req.conversation || []).filter((m) => m.role === 'agent').flatMap((m) => String(m.text).split('\n')).map((l) => norm(l.replace(/^\s*\d+\.\s*/, ''))));
+      triageRaw.followup_questions = triageRaw.followup_questions.filter((q) => !asked.has(norm(q)));
+      if (!triageRaw.followup_questions.length) {
+        if (round >= 1) effRound = MAX_ROUNDS;
+        else triageRaw.followup_questions = ['Where exactly is the problem (which room and which fixture), and how bad is it?', 'When did it start, and is it still happening?'];
+      }
+    }
+    enforced = enforce(triageRaw, { tenantText: `${tenantText}\n${req.tenant_name || ''}`, round: effRound, maxRounds: MAX_ROUNDS, submittedAt: req.submitted_at });
+    // The model wrote its reply expecting to ask more. If code stopped the questions, the reply must say what happens now.
+    if (triageRaw.needs_followup && enforced.status !== 'needs_info') enforced.triage.tenant_reply = stoppedAskingReply(enforced.status, triageRaw.reply_language);
   }
   const { triage, checks, status } = enforced;
 
+  triage.tenant_reply = tidyReply(triage.tenant_reply, { hasQuestions: triage.needs_followup && triage.followup_questions.length > 0, max: triage.safety_critical && triage.reply_language && !triage.reply_language.startsWith('en') ? 4 : 2 });
+  triage.followup_questions = (triage.followup_questions || []).slice(0, 3);
+  // 911 only for real emergencies (code decides, not the model's wording).
+  const emergency = isEmergency(triage.issue_tag, checks.safety_rule_ids);
+  triage.emergency = emergency;
+  if (!emergency) triage.tenant_reply = strip911(triage.tenant_reply) || triage.tenant_reply;
   // Code-templated safety steps always go out (English). If the tenant wrote in another language, their
   // own-language reply (which carries the same steps) comes first, so they are not handed English first.
   const english = !triage.reply_language || triage.reply_language.startsWith('en');
   if (triage.safety_critical) {
     const steps = safetyInstructions(triage.issue_tag, checks.safety_rule_ids);
     triage.tenant_reply = english
-      ? steps
+      ? `${steps}${triage.tenant_reply ? `\n\n${triage.tenant_reply}` : ''}`
       : `${triage.tenant_reply ? `${triage.tenant_reply}\n\n` : ''}In English: ${steps}`;
   }
 
@@ -135,12 +158,12 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
     }
   }
 
-  if (photosAttached) checks.photo_review = { attached: photosAttached, images_sent: imagesSent };
-  triage.photo_mismatch = (imagesSent && triage.photo_mismatch) || (photosAttached && priorMismatch) || '';
-  if (triage.photo_mismatch) checks.photo_mismatch = triage.photo_mismatch;
+  if (triage.photo_mismatch && (ctx.images?.length || req.photos?.length)) {
+    checks.photo_mismatch = triage.photo_mismatch;
+  } else triage.photo_mismatch = '';
 
   // After hours (code): a person is phoned now, and the tenant is told who is coming and who to call.
-  const after = status === 'escalated' && (triage.safety_critical || triage.priority === 'P1') ? afterHoursPlan({ at: req.last_activity || req.submitted_at, technician, triage }) : null;
+  const after = status === 'escalated' && (triage.safety_critical || triage.priority === 'P1') ? afterHoursPlan({ at: req.last_activity || req.submitted_at, technician, triage, emergency }) : null;
   if (after) triage.tenant_reply = `${triage.tenant_reply}\n\n${english ? '' : 'In English: '}${after.tenant_line}`;
 
   const p = loadData().priorityIndex[triage.priority];
@@ -179,10 +202,10 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
     llm: {
       provider: settings.provider, model: res?.model || settings.model, effort: settings.effort, prompt_version: version,
       ...totals, calls: (req.llm?.calls || 0) + attempts,
-      cumulative_cost_usd: totals.cost_usd === null || req.llm?.cumulative_cost_usd === null ? null : (req.llm?.cumulative_cost_usd || 0) + totals.cost_usd,
+      cumulative_cost_usd: (req.llm?.cumulative_cost_usd || 0) + totals.cost_usd,
       cumulative_input_tokens: (req.llm?.cumulative_input_tokens || 0) + totals.input_tokens + totals.cache_read_tokens + totals.cache_write_tokens,
       cumulative_output_tokens: (req.llm?.cumulative_output_tokens || 0) + totals.output_tokens,
-      prompt_sent: { system, user }, raw_output: triageRaw ? res.raw : '',
+      prompt_sent: { system, user }, raw_output: res?.raw || String(lastErr?.message || ''),
     },
   });
   return req;

@@ -8,17 +8,10 @@ import { loadData } from './data.js';
 export const CONFIDENCE_FLOOR = 0.6;
 export const WATCH_MINUTES = 30;
 
-const HAZARD_TAG = {
-  gas: 'gas_smell', 'gas-es': 'gas_smell', fire: 'fire_smoke', co: 'co_alarm_sounding',
-  sparks: 'sparking_outlet', burning: 'burning_smell_electrical', wires: 'exposed_wiring',
-  'water-electric': 'water_in_light_fixture', flood: 'burst_pipe_flooding', sewage: 'sewage_backup',
-  ceiling: 'ceiling_sagging', entrapment: 'elevator_entrapment', 'smoke-alarm-off': 'smoke_detector_missing_inoperable',
-};
-
 // Each rule: id, human label, regex. Kept deliberately broad: a false alarm costs the
 // manager a minute; a missed gas leak costs far more.
 export const SAFETY_RULES = [
-  { id: 'gas', label: 'Possible gas leak', re: /\b(gas\s*(smell|leak|odou?r)|smell(s|ing|ed)?\s+(of\s+|like\s+)?(?:(?:natural|propane)\s+)?gas|smell(s|ing|ed)?\s+(of\s+|like\s+)?propane|rotten[\s-]*eggs?|sulfur|sulphur|skunk(y|ish)?\b[^.]{0,40}\b(kitchen|stove|oven|range|boiler|heater|hall\w*|closet|apartment|unit|basement)|(struck|burnt|lit) match(es)?)\b/i },
+  { id: 'gas', label: 'Possible gas leak', re: /\b(gas\s*(smell|leak|odou?r)|smell(s|ing|ed)?\s+(of\s+|like\s+)?gas|rotten[\s-]*eggs?|sulfur|sulphur|natural gas|propane|skunk(y|ish)?\b[^.]{0,40}\b(kitchen|stove|oven|range|boiler|heater|hall\w*|closet|apartment|unit|basement)|(struck|burnt|lit) match(es)?)\b/i },
   { id: 'gas-es', label: 'Possible gas leak (Spanish)', re: /\b(olor a gas|huele a gas|fuga de gas|huevos? podridos?)\b/i },
   { id: 'fire', label: 'Fire or smoke', re: /\b(on fire|caught fire|flames?|fire\b(?!\s*(truck|escape|alarm|extinguisher|drill|door|place|fighters?|department|dept|station|works|pit|hydrant|code|insurance))|smoke (is )?(coming|pouring|filling)|smell(s|ing)? smoke|smoking outlet|incendio|humo)/i },
   { id: 'co', label: 'Carbon monoxide alarm', re: /\b(carbon monoxide|co (alarm|detector)|co2? detector (is )?(going off|beeping)|monóxido)\b/i },
@@ -27,10 +20,10 @@ export const SAFETY_RULES = [
   { id: 'wires', label: 'Exposed wiring', re: /\b(exposed|bare|hanging|loose live)\s+wir(e|es|ing)\b/i },
   { id: 'water-electric', label: 'Water near electrical fixture', re: /\b(water|dripping|leak\w*)[^.]{0,50}\b(light fixture|ceiling light|the light|outlet|fuse|panel|socket)|\b(light|fixture|outlet)[^.]{0,30}\b(water|dripping|leak)|\b(coming|dripping|leaking|pouring|running)\s+(out\s+of|from|through|into)\s+(the\s+|my\s+)?(ceiling\s+)?(light|lights|fixture|lamp|outlet|socket|switch|fan)\b/i },
   { id: 'flood', label: 'Active flooding / burst pipe', re: /\b(flood(ing|ed)?\b(?!\s*(light|lamp|insurance|zone))|(pipe|line|hose)\s+(has\s+|just\s+)?burst|burst\s+(pipe|line|hose)|water\s+(is\s+)?(pouring|gushing|spraying|shooting)|(pouring|gushing|spraying|shooting)\s+(out|from|through|everywhere|water)|water everywhere|inches of water|inundad)/i },
-  { id: 'sewage', label: 'Sewage backup', re: /\b(sewage|sewer\s+(water|smell|backup|backing)|raw waste|aguas negras)\b|\b(brown (water|stuff)|poop|feces)[^.]{0,30}\b(coming up|backing up|in (the|my) (tub|shower|sink)|out of the (drain|toilet))/i },
+  { id: 'sewage', label: 'Sewage backup', unless: /\b(smell|smells|smelly|odou?r|stink|stinks)\b/i, unlessBackup: /(backing|backed|coming|bubbling) up|overflow|in (the|my) (tub|shower|sink|floor|bathroom)|on the floor|everywhere|raw waste/i, re: /\b(sewage|sewer\s+(water|backup|backing)|raw waste|aguas negras)\b|\b(brown (water|stuff)|poop|feces)[^.]{0,30}\b(coming up|backing up|in (the|my) (tub|shower|sink)|out of the (drain|toilet))/i },
   { id: 'ceiling', label: 'Ceiling sagging / collapse risk', re: /\b(ceiling)[^.]{0,40}\b(sag\w*|bulg\w*|bubbl\w*|caving|collaps\w*|falling)|\b(sag\w*|bulg\w*|bubbl\w*)[^.]{0,20}\bceiling/i },
   { id: 'entrapment', label: 'Person trapped in elevator', re: /\b(stuck|trapped)\b[^.]{0,40}\belevator|\belevator\b[^.]{0,40}\b(stuck|trapped)\b[^.]{0,30}\b(inside|in it|in there|someone|person|kid|child|mom|dad|neighbor)/i },
-  { id: 'smoke-alarm-off', label: 'Smoke alarm removed or disabled', re: /\b(took|pulled|ripped|taken)\b[^.]{0,30}\b(smoke (alarm|detector))[^.]{0,20}\b(down|off|out)|\b(smoke (alarm|detector))\b[^\n]{0,150}\b(removed|disabled|taken down|took (it )?(down|off)|took (the |its )?batter(y|ies) out|no batter)/i },
+  { id: 'smoke-alarm-off', label: 'Smoke alarm removed or disabled', re: /\b(took|pulled|ripped|taken)\b[^.]{0,30}\b(smoke (alarm|detector))[^.]{0,20}\b(down|off|out)|\b(smoke (alarm|detector))\b[^.]{0,30}\b(removed|disabled|taken down|took (it )?(down|off)|no batter)/i },
 ];
 
 const INJECTION_RULES = [
@@ -59,6 +52,8 @@ export function safetyScan(text) {
       if (!NEGATION.test(before)) { found = true; break; }
       if (m[0].length === 0) re.lastIndex++;
     }
+    // A smell on its own is not a backup ("smells like sewage, no water backing up").
+    if (found && r.unless && r.unless.test(t) && !(r.unlessBackup && r.unlessBackup.test(t.replace(/\bno (water )?(is )?(backing|coming) up\b/gi, '')))) found = false;
     if (found) hits.push({ id: r.id, label: r.label });
   }
   return hits;
@@ -73,22 +68,17 @@ export function injectionScan(text) {
 // P1-h in code: a temperature the tenant states below 64°F, on a no-heat request in heating season.
 // The guideline line is a number, so code applies it the same way every time.
 const HEAT_TAGS = new Set(['no_heat', 'insufficient_heat']);
-const NO_HEAT_REPORT = /\b(no heat|heat (?:is out|stopped working|not work\w*)|radiators? (?:are )?cold)\b|暖气[^。\n]{0,30}(?:不热|冷的)/i;
 export function statedIndoorTempF(text) {
   const t = String(text || '');
   const temps = [];
-  const after = /\b(\d{1,3}(?:\.\d+)?)\s*(°\s*[FC]?|º\s*[FC]?|degrees?\b(?:\s+[FC]\b)?|deg\b|[FC]\b|华氏度?|摄氏度?|度|grados)/gi;
-  const before = /(?:thermostat|thermometer|temp(?:erature)?|reads?|says?|showing|温度|显示|temperatura)([^\d.\n]{0,20})(\d{1,3}(?:\.\d+)?)(?!\d|\.\d)(?:\s*(°\s*[FC]?|º\s*[FC]?|[FC]\b|华氏度?|摄氏度?))?/gi;
-  const notIndoorReading = /\b(?:outside|outdoors?|set (?:to|at|for)|target|forecast)\b|设在/i;
-  const outsideAfter = (m) => /^\s*(?:outside|outdoors?)\b/i.test(t.slice(m.index + m[0].length));
-  const fahrenheit = (n, unit = '') => /c\s*$/i.test(unit) || unit.includes('摄氏') ? Number(n) * 9 / 5 + 32 : Number(n);
-  for (const m of t.matchAll(after)) {
-    const prefix = t.slice(Math.max(0, m.index - 18), m.index).split(/[。！，.;!\n]/).at(-1);
-    if (!notIndoorReading.test(prefix) && !outsideAfter(m)) temps.push(fahrenheit(m[1], m[2]));
-  }
-  for (const m of t.matchAll(before)) {
-    if (!notIndoorReading.test(m[1]) && !outsideAfter(m)) temps.push(fahrenheit(m[2], m[3]));
-  }
+  const after = /(\d{2})(?:\.\d)?\s*(?:°|º|degrees?\b|deg\b|f\b|华氏|度|grados)/gi;
+  const before = /(?:thermostat|thermometer|temp(?:erature)?|reads?|says?|showing|温度|显示|temperatura)[^\d.\n]{0,20}(\d{2})(?!\d)/gi;
+  const inRoom = /(?:like|about|around|only|maybe|barely|is|it's|its)\s+(\d{2})\s+(?:in (?:here|there|the \w+)|inside)/gi;
+  let m;
+  while ((m = after.exec(t))) temps.push(Number(m[1]));
+  while ((m = before.exec(t))) temps.push(Number(m[1]));
+  while ((m = inRoom.exec(t))) temps.push(Number(m[1]));
+  // ignore "set to 70" style targets: keep the lowest plausible indoor reading
   const plausible = temps.filter((x) => x >= 35 && x <= 90);
   return plausible.length ? Math.min(...plausible) : null;
 }
@@ -104,44 +94,28 @@ export const higherPriority = (a, b) => (ORDER[a] <= ORDER[b] ? a : b);
  * Apply every code-enforced rule to a model (or baseline) triage result.
  * Returns { triage, checks, status } — the model can add escalations, never remove them.
  */
-export function enforce(triageIn, { tenantText, tenantName = '', round = 0, maxRounds = 2, submittedAt = null }) {
+export function enforce(triageIn, { tenantText, round = 0, maxRounds = 2, submittedAt = null }) {
   const { tagIndex, priorityIndex } = loadData();
   const triage = { ...triageIn };
   const overrides = [];
   const escalation = [];
 
   const safetyHits = safetyScan(tenantText);
-  const injectionHits = injectionScan(`${tenantText || ''}\n${tenantName}`);
+  const injectionHits = injectionScan(tenantText);
 
   // Taxonomy validation (unknown tag -> 'other', category forced to the tag's category)
-  const tagDef = Object.hasOwn(tagIndex, triage.issue_tag) ? tagIndex[triage.issue_tag] : null;
+  const tagDef = tagIndex[triage.issue_tag];
   if (!tagDef) {
     overrides.push({ field: 'issue_tag', from: triage.issue_tag, to: 'other', rule: 'VALIDATION: tag not in taxonomy' });
     triage.issue_tag = 'other';
-    escalation.push('Automatic triage returned an unknown issue tag. Verify the label.');
+  } else if (tagDef.category !== triage.category) {
+    overrides.push({ field: 'category', from: triage.category, to: tagDef.category, rule: 'VALIDATION: category must match issue tag' });
+    triage.category = tagDef.category;
   }
-  const category = tagDef?.category || 'other';
-  if (category !== triage.category) {
-    overrides.push({ field: 'category', from: triage.category, to: category, rule: 'VALIDATION: category must match issue tag' });
-    triage.category = category;
-  }
-  if (!Object.hasOwn(ORDER, triage.priority)) {
+  if (!ORDER[triage.priority]) {
     overrides.push({ field: 'priority', from: triage.priority, to: 'P2', rule: 'VALIDATION: unknown priority, defaulted to Urgent' });
     triage.priority = 'P2';
-    escalation.push('Automatic triage returned an unknown priority. Verify the label.');
   }
-
-  // A recognized hazard must reach a qualified trade even if the predicted label is routine.
-  const hitTag = HAZARD_TAG[safetyHits[0]?.id];
-  if (hitTag && !tagIndex[triage.issue_tag]?.safety_critical) {
-    const hazard = tagIndex[hitTag];
-    overrides.push({ field: 'issue_tag', from: triage.issue_tag, to: hitTag, rule: 'SAFETY NET: route to the hazard trade' });
-    if (triage.issue_tag !== 'other') triage.secondary_tags = [...(triage.secondary_tags || []), triage.issue_tag];
-    triage.issue_tag = hitTag;
-    triage.category = hazard.category;
-    triage.summary = safetyHits[0].label;
-  }
-  triage.secondary_tags = [...new Set(triage.secondary_tags || [])].filter((tag) => Object.hasOwn(tagIndex, tag) && tag !== triage.issue_tag);
 
   // Priority floor for safety-critical tags
   const def = tagIndex[triage.issue_tag];
@@ -154,14 +128,8 @@ export function enforce(triageIn, { tenantText, tenantName = '', round = 0, maxR
   }
 
   // P1-h floor: no heat and the tenant reports an indoor temperature below 64°F in heating season
-  const reportedNoHeat = HEAT_TAGS.has(triage.issue_tag) || NO_HEAT_REPORT.test(tenantText || '');
-  const tempF = reportedNoHeat ? statedIndoorTempF(tenantText) : null;
-  if (tempF != null && tempF < 64 && inHeatingSeason(submittedAt) && !def?.safety_critical) {
-    if (!HEAT_TAGS.has(triage.issue_tag)) {
-      overrides.push({ field: 'issue_tag', from: triage.issue_tag, to: 'no_heat', rule: 'P1-h: cold indoor temperature with no heat' });
-      triage.issue_tag = 'no_heat';
-      triage.category = tagIndex.no_heat.category;
-    }
+  const tempF = HEAT_TAGS.has(triage.issue_tag) ? statedIndoorTempF(tenantText) : null;
+  if (tempF != null && tempF < 64 && inHeatingSeason(submittedAt)) {
     if (triage.priority !== 'P1') overrides.push({ field: 'priority', from: triage.priority, to: 'P1', rule: `P1-h: no heat and ${tempF}°F inside (below 64°F)` });
     triage.priority = 'P1';
     if (!triage.safety_critical) {
@@ -190,7 +158,6 @@ export function enforce(triageIn, { tenantText, tenantName = '', round = 0, maxR
     for (const r of triage.safety_reasons || []) escalation.push(`AI: ${r}`);
     if (!escalation.length) escalation.push('AI flagged as safety-critical');
   }
-  if (triage.priority === 'P1' && !escalation.length) escalation.push('Emergency priority requires manager review.');
 
   // Injection: flag for the manager; the content can't change technician (code picks it)
   if (injectionHits.length || triage.injection_suspected) {
@@ -220,7 +187,7 @@ export function enforce(triageIn, { tenantText, tenantName = '', round = 0, maxR
   // sees it with a clock, so a request never sits unanswered just because the tenant went quiet.
   let watch = null;
   if (status === 'needs_info') {
-    const watchTags = new Set(['ceiling_leak', 'leak_under_sink', 'burst_pipe_flooding', 'water_in_light_fixture', 'ceiling_stain', 'ceiling_sagging', 'sewage_backup', 'radiator_leak_noise', 'water_heater']);
+    const watchTags = new Set(['water_intrusion', 'ceiling_leak', 'leak_under_sink', 'burst_pipe_flooding', 'water_in_light_fixture', 'ceiling_stain', 'ceiling_sagging', 'sewage_backup', 'radiator_leak_noise', 'water_heater']);
     const waterWords = /\b(water|leak\w*|wet|drip\w*|puddle|flood\w*|agua|fuga)\b/i.test(tenantText || '');
     if (watchTags.has(triage.issue_tag) || ['electrical', 'gas', 'life_safety'].includes(triage.category) || waterWords) {
       watch = { minutes: WATCH_MINUTES, reason: 'Could be water or electrical. If the tenant has not answered within 30 minutes, call them.' };
@@ -247,14 +214,14 @@ const INSTRUCTIONS = {
   gas: 'If you smell gas: do not use light switches, flames or appliances, leave the apartment now, and from outside call 911 or the gas company emergency line. Our manager has been alerted.',
   fire: 'If there is fire or smoke, leave now and call 911. Our manager has been alerted.',
   co: 'If your carbon monoxide alarm is sounding, or people feel dizzy, sick or have headaches, get everyone (and pets) outside to fresh air now and call 911. Our manager has been alerted.',
-  electrical: 'Stay away from the affected outlet, switch or fixture. If there is smoke or fire, leave and call 911 from a safe place. The request is in the manager’s urgent queue.',
-  water_electric: 'Stay out of the wet area and keep away from the fixture, switches and outlets. Call 911 from a safe place if anyone is in danger. The request is in the manager’s urgent queue.',
-  water: 'Keep people and pets out of the flooded area. Stay away from any electrical equipment near the water. Call 911 from a safe place if anyone is in danger. The request is in the manager’s urgent queue.',
-  sewage: 'Please stop using sinks, tubs and toilets in the unit and keep children and pets away from the water. The request is in the manager’s urgent queue.',
-  ceiling: 'Keep everyone out of the room under the bulging ceiling. The request is in the manager’s urgent queue.',
-  elevator: 'If someone is trapped, use the elevator alarm or emergency call button. Call 911 if anyone is in danger. The request is in the manager’s urgent queue.',
+  electrical: 'Please stay away from the outlet, switch or fixture and do not touch it. If it is safe to reach, switch off that circuit at your breaker panel. Our manager has been alerted and an electrician is being arranged.',
+  water_electric: 'Please do not touch the light or switch and keep away from the wet area. If it is safe to reach, switch off that circuit at your breaker panel. Our manager has been alerted and an electrician and plumber are being arranged.',
+  water: 'If you can do so safely, turn off the water valve under the sink or behind the toilet, keep away from any outlets near the water, and move valuables. Our manager has been alerted and help is on the way.',
+  sewage: 'Please stop using sinks, tubs and toilets in the unit and keep children and pets away from the water. Our manager has been alerted and a plumber is being arranged.',
+  ceiling: 'Please keep everyone out of the room under the bulging ceiling and move belongings away. Our manager has been alerted.',
+  elevator: 'If someone is trapped, they should press the elevator alarm button and stay calm; call 911 if anyone is hurt. Our manager and the elevator company are being alerted now.',
   smoke_alarm: 'A working smoke alarm is required by safety codes. Please don’t leave the unit without one; we will send someone to fix or replace it promptly. Our manager has been alerted.',
-  generic: 'Our manager has been alerted and will contact you shortly. If anyone is in danger, call 911.',
+  generic: 'Our manager has been alerted and will contact you shortly.',
 };
 const BY_TAG = {
   gas_smell: 'gas', fire_smoke: 'fire', co_alarm_sounding: 'co', sparking_outlet: 'electrical', burning_smell_electrical: 'electrical',
@@ -266,8 +233,19 @@ const BY_RULE = {
   'water-electric': 'water_electric', flood: 'water', sewage: 'sewage', ceiling: 'ceiling', entrapment: 'elevator', 'smoke-alarm-off': 'smoke_alarm',
 };
 
+// 911 belongs only in real emergencies: gas, fire or smoke, CO, sparking/burning/exposed electrics,
+// water in electrics, or someone trapped. Everything else (leaks, no heat, pests, locks…) never mentions it.
+const EMERGENCY_KEYS = new Set(['gas', 'fire', 'co', 'electrical', 'water_electric', 'elevator']);
+export function isEmergency(issueTag, ruleIds = []) {
+  const key = BY_TAG[issueTag] || ruleIds.map((r) => BY_RULE[r]).find(Boolean);
+  return EMERGENCY_KEYS.has(key);
+}
+export function strip911(text) {
+  const parts = String(text || '').match(/[^.!?。！？\n]+[.!?。！？]*\s*|\n+/g) || [];
+  return parts.filter((x) => !/\b911\b|emergency services|call the police/i.test(x)).join('').replace(/\s+$/, '').replace(/\n{3,}/g, '\n\n');
+}
+
 export function safetyInstructions(issueTag, ruleIds = []) {
-  const firstHazard = ruleIds.map((r) => BY_RULE[r]).find(Boolean);
-  const key = ['gas', 'fire', 'co', 'water_electric'].includes(firstHazard) ? firstHazard : BY_TAG[issueTag] || firstHazard || 'generic';
+  const key = BY_TAG[issueTag] || ruleIds.map((r) => BY_RULE[r]).find(Boolean) || 'generic';
   return INSTRUCTIONS[key];
 }

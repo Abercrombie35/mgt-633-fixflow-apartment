@@ -3,7 +3,6 @@
 //  - claude-cli: Claude Code on your own login (`claude -p`), for demos on your own laptop
 //  - rules     : no AI at all; keyword baseline used for comparison and offline demos
 import { spawn } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { rulesTriage } from './baseline.js';
 
 // $ per million tokens (Anthropic list prices; cache write = 1.25x input for 5-minute cache)
@@ -83,18 +82,19 @@ function callClaudeCli({ system, user, schema, model, effort, images = [] }) {
     if (stream) args.push('--input-format', 'stream-json', '--verbose');
     if (effort) args.push('--effort', effort);
     const t0 = Date.now();
-    const child = spawn(process.env.CLAUDE_BIN || 'claude', args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: tmpdir(), windowsHide: true });
+    const child = spawn(process.env.CLAUDE_BIN || 'claude', args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: process.env.TMPDIR || '/tmp' });
     let out = '';
     let err = '';
     const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('claude CLI timed out after 180s')); }, 180000);
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
-    child.stdin.on('error', (e) => { clearTimeout(timer); reject(new Error(`Could not send to Claude CLI: ${e.message}`)); });
     child.on('error', (e) => { clearTimeout(timer); reject(new Error(`Could not start claude CLI: ${e.message}`)); });
     child.on('close', (code) => {
       clearTimeout(timer);
       try {
-        const j = stream ? out.trim().split('\n').map((line) => JSON.parse(line)).findLast((record) => record.type === 'result') : JSON.parse(out);
+        const j = stream
+          ? JSON.parse(out.trim().split('\n').reverse().find((l) => l.includes('"type":"result"')) || '{}')
+          : JSON.parse(out);
         if (j.is_error) return reject(new Error(`claude CLI error: ${j.result || j.subtype}`));
         const output = j.structured_output || JSON.parse(j.result);
         const u = j.usage || {};

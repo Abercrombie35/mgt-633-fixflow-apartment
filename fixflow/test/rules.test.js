@@ -84,6 +84,17 @@ test('everyday phrases found by QA do not trip the net', () => {
 test('tenant safety instructions match the exact hazard', async () => {
   const { safetyInstructions } = await import('../src/rules.js');
   assert.match(safetyInstructions('smoke_detector_missing_inoperable', []), /smoke alarm is required/);
-  assert.match(safetyInstructions('water_in_light_fixture', []), /Stay out of the wet area/);
+  assert.match(safetyInstructions('water_in_light_fixture', []), /breaker panel/);
   assert.match(safetyInstructions('other', ['gas']), /smell gas/);
+});
+
+test('911 only for real emergencies', async () => {
+  const { isEmergency, strip911, safetyInstructions } = await import('../src/rules.js');
+  assert.equal(isEmergency('water_intrusion', []), false);
+  assert.equal(isEmergency('burst_pipe_flooding', []), false);
+  assert.equal(isEmergency('gas_smell', []), true);
+  assert.equal(isEmergency('ceiling_leak', ['water-electric']), true);
+  assert.ok(!/911/.test(strip911('Sorry about the leak. If you ever feel in danger, call 911.')));
+  assert.ok(!/911/.test(safetyInstructions('burst_pipe_flooding')));
+  assert.ok(/911/.test(safetyInstructions('gas_smell')));
 });

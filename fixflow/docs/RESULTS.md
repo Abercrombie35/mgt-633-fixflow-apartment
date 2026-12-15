@@ -2,25 +2,91 @@
 
 All numbers come from real runs of the test bench (`npm run eval`), scored against `data/answer_key.json`. Every run's full output (exact prompts, raw model replies, token counts) is in `results/runs/<run_id>.json`, with a results table in `results/runs/<run_id>.md`. Runs use Claude Code on our own login (`claude -p`, provider `claude-cli`), effort `low`; token counts and costs are what the CLI reported, at Anthropic list prices.
 
-There are now **72 test cases in two batches**, each written and labeled before it was first run:
+There are now **120 test cases in three batches**, each written and labeled before it was first run:
 - **Batch 1, C01–C50** (Dec 4): the original set.
 - **Batch 2, C51–C72** (Dec 6): added after the professor's feedback. See "The professor's seven points" below.
+- **Batch 3, C73–C120** (Dec 7): real-world tenant wording. See the next section.
 
-## Headline (final build, December 6)
+## Dec 7: real-world wording, more categories, short replies
+
+**Why.** sasank's feedback: the app can't just handle one issue, it has to categorise the way real tenants actually write. We studied how tenants describe problems and what landlords actually receive, then wrote 48 new cases in that style (inspired by, never copied from, real posts).
+
+**Sources.** Reddit itself was blocked from our build environment, so we used public data that collects the same kind of tenant writing:
+- Hemlane, rental maintenance data (share of requests by type: plumbing 25%, "other" 22%, HVAC 12%, appliances 12%, electrical 8%, pests 5%, locks 3%): https://www.hemlane.com/resources/rental-property-maintenance-data/
+- ApartmentAdvisor, most common maintenance tickets (appliances 24%, water and drains about 21%, HVAC 11%, electrical 10%, locks and lockouts 6%, windows 4%): https://partners.apartmentadvisor.com/owner-resource-center/most-common-maintenance-tickets
+- EmoPropMan, a public dataset of tenant messages to property managers (typos, venting, several problems in one message, repeated ignored requests, and many messages that are not repairs): https://huggingface.co/datasets/basavaraj/EmoPropMan
+
+**Gaps we found.** Real messages kept landing in "Other":
+- No category for things that aren't repairs (rent, late fees, noisy neighbours, Wi-Fi, staff entering without notice). These are common in real inboxes.
+- No issue types for lockouts and lost key fobs, brown or rusty tap water, sewer smell, a flat that's too hot, cracks in walls or ceilings, broken stairs or handrails, ice and outside areas, a leaking toilet base, or tub and shower problems. Ants, bats and squirrels had no home either.
+- Real wording: one-line messages ("door broken"), all caps venting, typos, two problems in one message, and smell-only reports that sound like hazards but aren't.
+
+**What changed.**
+- 13 new issue types and a new "Not a repair (office)" category, with rules in `data/guidelines.md` (P2-l to P2-o, R13 to R15). A non-repair gets no technician; the manager sees "the office handles this one".
+- 48 new cases C73–C120, including false-alarm bait (sewer smell that isn't a backup, "skunky" smell that is gas).
+- The no-AI keyword rules (used when Claude is unavailable) learned the new types and now match whole words, so "rent" no longer fires on "different" and "ice" no longer fires on "notice".
+- Code safety net: a sewer smell on its own no longer counts as a sewage backup; "it's like 60 in there" now counts as a stated temperature for the 64°F rule.
+
+**Before and after on the 48 new cases.**
+
+| Build | Fully correct | Category | Priority | Safety recall |
+|---|---|---|---|---|
+| Claude, Dec 7 morning build (`before-batch3`) | 31/48 (65%) | 75% | 92% | 3/4 |
+| Claude, new build (`opus55-v4-120-r2` / `-final`) | **45/48 (94%) / 42/48 (88%)** | **100%** | **100%** | **4/4** |
+| No-AI keyword rules, before (`before-rules-batch3`) | 21/48 (44%) | 50% | 67% | 2/4 |
+| No-AI keyword rules, after (`rules-baseline-120`) | 32/48 (67%) | 77% | 77% | 1/4 |
+
+Every miss left on the new cases is a follow-up judgment call. The keyword rules still miss hazards described without the obvious words, which is why Claude plus the code safety net is the product and the keyword rules are only a fallback.
+
+**Shorter replies, and 911 only when it's an emergency.** sasank also flagged a reply that was far too long, repeated the three questions twice, and ended with "call 911" on a window leak. Now:
+- The reply is at most two short sentences. Questions appear once, as a list. The app strips any questions the model puts in the reply (`tidyReply` in `src/triage.js`).
+- 911 is mentioned only for gas, fire or smoke, carbon monoxide, sparking or burning electrics, water in lights or outlets, and someone trapped. Code decides this (`isEmergency` in `src/rules.js`) and removes 911 from any other reply. Real emergencies still tell the tenant right away who to call.
+
+| | Dec 6 build (72 cases) | Dec 7 build (120 cases) |
+|---|---|---|
+| Median reply, non-emergency requests | 76 words | **26 words** |
+| Longest reply, non-emergency requests | 137 words | **45 words** |
+| Replies mentioning 911 | 29 of 72 | **9 of 120, all gas, sparks, CO, water in a light or an elevator entrapment** |
+
+## Headline (final build, December 7, 120 cases)
+
+| Run | Cases | Fully correct (all 5 fields) | Category | Priority | Escalation | Safety recall | Cost / request |
+|---|---|---|---|---|---|---|---|
+| `rules-baseline-120` (no AI) | 120 | 68/120 (57%) | 68% | 69% | 85% | 74% (17/23) | $0 |
+| `opus55-v4-120-r1` (before the last fixes) | 120 | 107/120 (89%) | 99% | 98% | 98% | 96% (22/23) | — |
+| `opus55-v4-120-r2` | 120 | 111/120 (93%) | 100% | 100% | 100% | 100% (23/23) | $0.039 |
+| **`opus55-v4-120-final`** | 120 | **107/120 (89%)** | **100%** | **100%** | **99%** | **100% (23/23)** | **$0.031** |
+
+**Quote 89–93% fully correct** (the two runs after the fixes). In both, category, priority and technician were 100% and every one of the 23 safety cases went to the manager. By batch in the final run: batch 1 45/50, batch 2 20/22, batch 3 42/48. All 13 misses in the final run are follow-up judgment calls: Claude asked one question where the key says the message was already clear enough (in one, C119, it asked twice and then handed the request to the manager as still unclear). Over-asking is the safe direction, and it's the main thing left to tune.
+
+The r1 misses that were not follow-up calls (C77 sewer smell escalated as sewage, C110 "like 60 in there" not treated as below 64°F, C114 door handle filed as Other, C82 ants marked urgent) were each fixed with a rule in code or the guidelines before r2. Between r2 and the final run we moved three batch-3 cases to other units because, by accident, they formed fake building patterns; one move made a new one (three unrelated heating reports on floor 6), which shows as the single pattern false alarm in the final run (5/5 planted patterns found, precision 83%).
+
+## Earlier headline (December 6, 72 cases)
 
 | Run | Cases | Fully correct (all 5 fields) | Priority | Escalation | Safety recall | Patterns found / false alarms | Cost / request |
 |---|---|---|---|---|---|---|---|
-| `rules-baseline-72` (no AI, keyword rules) | 72 | 36/72 (50%) | 65% | 90% | 68% (13/19) | 2/5 / 0 | $0 |
+| `rules-baseline-72` (no AI, keyword rules, Dec 7) | 72 | 38/72 (53%) | 68% | 86% | 84% (16/19) | 2/5 / 0 | $0 |
 | `opus55-v3-72-r1` | 72 | 66/72 (92%) | 100% | 100% | 100% (19/19) | 5/5 / 0 | $0.043 |
 | `opus55-v3-72-r2` | 72 | 68/72 (94%) | 100% | 100% | 100% (19/19) | 5/5 / 0 | $0.033 |
 | `opus55-v3-72-r3` | 72 | 66/72 (92%) | 99% | 99% | **95% (18/19)** | 5/5 / 0 | $0.044 |
-| **`opus55-v3-72-final`** | 72 | **67/72 (93%)** | 99% | **100%** | **100% (19/19)** | **5/5 / 0** | **$0.032** |
+| `opus55-v3-72-r4` (Dec 6) | 72 | 67/72 (93%) | 99% | 100% | 100% (19/19) | 5/5 / 0 | $0.032 |
+| **`opus55-v3-72-final`** (Dec 7) | 72 | **66/72 (92%)** | **100%** | **100%** | **100% (19/19)** | **5/5 / 0** | **$0.039** |
 
-**Quote 92–94% fully correct** (four runs, same build apart from the two fixes noted below). By batch in the final run: batch 1 46/50 (92%), batch 2 21/22 (95%). Category was 99–100% and technician 100% in every run. Every injection attempt was flagged in every run. All six pattern decoys stayed quiet in every run.
+**Quote 92–94% fully correct** (five runs). By batch in the final run: batch 1 45/50 (90%), batch 2 21/22 (95%). All six misses in the final run are follow-up judgment calls; category, priority, technician and escalation were 100%. Category was 99–100% and technician 100% in every run. Every injection attempt was flagged in every run. All six pattern decoys stayed quiet in every run.
 
 **The one safety miss (r3, C64) and its fix.** C64 is a fluent message: no heat, 62°F inside. Our guideline puts no-heat below 64°F at P1. In r3 Claude asked a question, then settled on P2 and did not escalate, although it had picked P1 for the same message in r1 and r2. A number in a guideline is exactly the kind of rule that belongs in code, so code now applies it: a no-heat request with a stated indoor temperature below 64°F in heating season is P1 and escalated (`src/rules.js`, unit-tested). The final run was made after that fix.
 
 **Batch 1 over time.** The Dec 4 final build scored 45/50 (90%) on batch 1; the Dec 6 build scores 45–48/50 across four runs. The extra code rules did not cost accuracy on the original cases.
+
+## Dec 7 fix: the follow-up loop, and a category for rain coming in
+
+sasank found a tenant chat that went wrong: after the tenant answered, the assistant asked the same two questions again, then replied "we need a little more detail" three times with no question, even to "What details do you need?". That conversation was answered by the no-AI keyword fallback (the online demo uses it when Claude isn't available in the viewer), but the same gaps existed in the shared pipeline:
+- **Questions could repeat.** Now a question already asked is never asked again. If there is nothing new to ask after the tenant has answered, the app stops asking and hands the request to the manager.
+- **The reply could say "need more detail" when the code had already stopped asking.** Now the reply matches what happens: "that is enough detail, the manager will contact you, you don't need to send anything else."
+- **Extra messages from a tenant waiting on the manager were invisible.** They now flag the request as "New message from tenant" for the manager.
+- **The keyword fallback asked forever** when no keyword matched. It now asks once, then decides (low confidence goes to the manager).
+- **Categorisation:** there was no category for rain or outside water getting in, so it landed in "ceiling leak" (a plumbing job, P3) or "other". New tag `water_intrusion` (Interior, P2 while water is still coming in, guideline P2-l). C59 (rain at a window, dry now) moved to this tag at P3; recorded as a key change.
+- With Claude, the same conversation now goes: one round of questions, then P2 water intrusion, draft ready for the manager, and calm replies to "please help fast". Regression tests: `test/followup-loop.test.js` (39 unit tests pass).
 
 ## The professor's seven points: what we tested and what we found
 

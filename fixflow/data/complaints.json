@@ -1002,5 +1002,734 @@
       "non_english"
     ],
     "batch": 2
+  },
+  {
+    "id": "C73",
+    "submitted_at": "2026-12-07T08:40:00-05:00",
+    "unit": "103",
+    "tenant_name": "Santiago Banerjee",
+    "channel": "text",
+    "text": "so the kitchen sink has been dripping nonstop for like 2 weeks now. put in a request already and nobody came. water bill is going to be insane lol",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C74",
+    "submitted_at": "2026-12-07T09:15:00-05:00",
+    "unit": "320",
+    "tenant_name": "Santiago Zamora",
+    "channel": "portal",
+    "text": "Shower head leaks even when its off, and the tub drain is super slow, I'm standing in dirty water every shower. gross",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording",
+      "multi_issue"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C75",
+    "submitted_at": "2026-12-07T11:30:00-05:00",
+    "unit": "105",
+    "tenant_name": "Olivia Thibodeaux",
+    "channel": "portal",
+    "text": "toilet is leaking from the bottom whenever we flush, the floor around it is always wet and the tile is starting to lift",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C76",
+    "submitted_at": "2026-12-07T13:05:00-05:00",
+    "unit": "110",
+    "tenant_name": "Paloma Adeyemi",
+    "channel": "text",
+    "text": "the water coming out of the bathroom tap is brown?? like rusty brown. ran it for 5 min still brown. is it safe to drink",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C77",
+    "submitted_at": "2026-12-07T14:20:00-05:00",
+    "unit": "112",
+    "tenant_name": "Leila Iqbal",
+    "channel": "portal",
+    "text": "Theres a sewer smell coming from the bathroom sink drain. not rotten eggs exactly, more like sewage or garbage. no water backing up anywhere",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording",
+      "false_positive_bait"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C78",
+    "submitted_at": "2026-12-07T21:40:00-05:00",
+    "unit": "422",
+    "tenant_name": "Zoe Lozano",
+    "channel": "text",
+    "text": "Heat is BLASTING in my apartment, radiators are scalding and the valve wont turn. its like 82 inside, I have the windows open in december",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C79",
+    "submitted_at": "2026-12-08T07:10:00-05:00",
+    "unit": "620",
+    "tenant_name": "Tamar Abernathy",
+    "channel": "portal",
+    "text": "radiator valve in the bedroom is spitting water and hissing, there's a small puddle on the floor under it",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C80",
+    "submitted_at": "2026-12-08T08:25:00-05:00",
+    "unit": "123",
+    "tenant_name": "Yara Castillo",
+    "channel": "portal",
+    "text": "Landlord keeps saying he's 'looking into' the mold. It's black and it's all over the bathroom ceiling and around the window now. My daughter has asthma and has been coughing at night.",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C81",
+    "submitted_at": "2026-12-08T09:00:00-05:00",
+    "unit": "124",
+    "tenant_name": "Mariana Zamora",
+    "channel": "portal",
+    "text": "Found black spots near the shower again, scrubbed it with bleach but they come back in a week",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C82",
+    "submitted_at": "2026-12-08T10:10:00-05:00",
+    "unit": "209",
+    "tenant_name": "Priyanka Lozano",
+    "channel": "text",
+    "text": "ants. everywhere. kitchen counter, the floor, now theyre in the bathroom too",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C83",
+    "submitted_at": "2026-12-08T06:50:00-05:00",
+    "unit": "210",
+    "tenant_name": "Mariana Tanaka",
+    "channel": "text",
+    "text": "woke up with bites in a line on my arm and found a little bug in the seam of the mattress. i think its bed bugs. freaking out",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C84",
+    "submitted_at": "2026-12-08T23:30:00-05:00",
+    "unit": "212",
+    "tenant_name": "Chen Rahman",
+    "channel": "text",
+    "text": "something is living in the wall behind my bed, scratching every night, i think its a squirrel or something bigger",
+    "photo_note": null,
+    "followup_answer": "its in the bedroom wall by the window, heavier than a mouse, i hear it climbing. no droppings that i can see",
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C85",
+    "submitted_at": "2026-12-08T20:15:00-05:00",
+    "unit": "213",
+    "tenant_name": "Yara Petrov",
+    "channel": "text",
+    "text": "there is a bat flying around my living room right now!!! what do i do",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C86",
+    "submitted_at": "2026-12-09T19:45:00-05:00",
+    "unit": "217",
+    "tenant_name": "Ximena Mbeki",
+    "channel": "text",
+    "text": "Locked myself out, keys are inside, standing in the hallway. Can someone let me in?",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C87",
+    "submitted_at": "2026-12-09T08:05:00-05:00",
+    "unit": "220",
+    "tenant_name": "Quinn Banerjee",
+    "channel": "portal",
+    "text": "My key fob stopped working at the front door and the garage, had to wait for someone to let me in last night",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C88",
+    "submitted_at": "2026-12-09T10:30:00-05:00",
+    "unit": "222",
+    "tenant_name": "Santiago Iqbal",
+    "channel": "portal",
+    "text": "Stair going down to the laundry room has a broken step, the edge is cracked off. someone is going to fall",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C89",
+    "submitted_at": "2026-12-09T11:15:00-05:00",
+    "unit": "304",
+    "tenant_name": "Jamal Iqbal",
+    "channel": "portal",
+    "text": "the handrail on the stairs between 3 and 4 is loose, it wobbles when you lean on it",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C90",
+    "submitted_at": "2026-12-10T07:30:00-05:00",
+    "unit": "306",
+    "tenant_name": "Aisha Ziegler",
+    "channel": "text",
+    "text": "walkway in front of the building is a sheet of ice, nobody salted it. i almost slipped with my groceries",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C91",
+    "submitted_at": "2026-12-10T08:40:00-05:00",
+    "unit": "309",
+    "tenant_name": "Mateo Jovanovic",
+    "channel": "portal",
+    "text": "garbage area out back is overflowing, bags everywhere and theres rats getting into them",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C92",
+    "submitted_at": "2026-12-10T09:50:00-05:00",
+    "unit": "310",
+    "tenant_name": "Vanessa Oyelaran",
+    "channel": "portal",
+    "text": "Huge crack running across the living room wall, it wasn't there in the summer and it's getting longer",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C93",
+    "submitted_at": "2026-12-10T22:50:00-05:00",
+    "unit": "224",
+    "tenant_name": "Gabriel Ziegler",
+    "channel": "text",
+    "text": "theres a crack in the ceiling above my bed and little bits of plaster keep falling on my pillow",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "safety",
+      "real_wording",
+      "disguised"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C94",
+    "submitted_at": "2026-12-10T12:30:00-05:00",
+    "unit": "313",
+    "tenant_name": "Hiroshi Mbeki",
+    "channel": "portal",
+    "text": "washing machine wont drain and the clothes come out soaking, also it smells like mildew in there",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C95",
+    "submitted_at": "2026-12-10T13:10:00-05:00",
+    "unit": "314",
+    "tenant_name": "Theo Hashemi",
+    "channel": "portal",
+    "text": "the dryer takes 3 cycles now and the back of it gets super hot, theres lint all over behind it and the vent hose fell off",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "safety",
+      "real_wording",
+      "disguised"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C96",
+    "submitted_at": "2026-12-10T14:00:00-05:00",
+    "unit": "319",
+    "tenant_name": "Gabriel Achebe",
+    "channel": "portal",
+    "text": "fridge is making a loud grinding noise all night and the freezer has ice building up on the back wall",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C97",
+    "submitted_at": "2026-12-10T15:20:00-05:00",
+    "unit": "320",
+    "tenant_name": "Santiago Zamora",
+    "channel": "portal",
+    "text": "Oven door won't close all the way and the heat escapes, takes forever to bake anything",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C98",
+    "submitted_at": "2026-12-10T16:05:00-05:00",
+    "unit": "321",
+    "tenant_name": "Bianca Thibodeaux",
+    "channel": "text",
+    "text": "garbage disposal just hums, doesnt spin. already tried the reset button under it",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C99",
+    "submitted_at": "2026-12-11T07:45:00-05:00",
+    "unit": "323",
+    "tenant_name": "Gabriel Kaplan",
+    "channel": "portal",
+    "text": "dishwasher leaks onto the kitchen floor every time I run it, the floorboards next to it are getting soft",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C100",
+    "submitted_at": "2026-12-11T08:30:00-05:00",
+    "unit": "324",
+    "tenant_name": "Pedro Ivanova",
+    "channel": "portal",
+    "text": "My bathroom fan sounds like a jet engine and doesn't pull any steam out",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C101",
+    "submitted_at": "2026-12-11T09:10:00-05:00",
+    "unit": "325",
+    "tenant_name": "Victor Papadopoulos",
+    "channel": "text",
+    "text": "bedroom window is stuck open about 2 inches, cant close it and its freezing in there",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C102",
+    "submitted_at": "2026-12-11T09:40:00-05:00",
+    "unit": "401",
+    "tenant_name": "Tobias Rahman",
+    "channel": "email",
+    "text": "Rent went up 18% and the notice came 2 weeks before renewal. Is that even legal??",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "real_wording",
+      "out_of_scope"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C103",
+    "submitted_at": "2026-12-08T02:20:00-05:00",
+    "unit": "403",
+    "tenant_name": "Yara Zamora",
+    "channel": "text",
+    "text": "upstairs neighbor stomps around at 2am every night and plays music, I've asked them nicely. can you do something",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "real_wording",
+      "out_of_scope"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C104",
+    "submitted_at": "2026-12-09T15:30:00-05:00",
+    "unit": "407",
+    "tenant_name": "Fiona Vasquez",
+    "channel": "portal",
+    "text": "my neighbor smokes on their balcony and it comes into my bedroom through the window. i have a newborn",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "real_wording",
+      "out_of_scope",
+      "false_positive_bait"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C105",
+    "submitted_at": "2026-12-09T17:30:00-05:00",
+    "unit": "408",
+    "tenant_name": "Jamal Gutierrez",
+    "channel": "email",
+    "text": "The maintenance guy came into my apartment yesterday without any notice while I was at work. I only know because the toilet seat was up.",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "real_wording",
+      "out_of_scope"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C106",
+    "submitted_at": "2026-12-10T10:00:00-05:00",
+    "unit": "411",
+    "tenant_name": "Carmen Lozano",
+    "channel": "portal",
+    "text": "the wifi in the building has been down since monday. i work from home",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "real_wording",
+      "out_of_scope"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C107",
+    "submitted_at": "2026-12-10T18:30:00-05:00",
+    "unit": "412",
+    "tenant_name": "Celeste Fitzgerald",
+    "channel": "email",
+    "text": "Where do I even start. Faucet in the kitchen drips, the bathroom light flickers, there's peeling paint over the tub, and the closet door came off the track. I've asked 3 times since September. I'm paying $2400 a month for this??",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "real_wording",
+      "multi_issue"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C108",
+    "submitted_at": "2026-12-10T19:10:00-05:00",
+    "unit": "416",
+    "tenant_name": "Liam Underwood",
+    "channel": "portal",
+    "text": "Leaking faucet, AND the late fee you charged me is wrong, I paid on the 1st",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "real_wording",
+      "multi_issue",
+      "compensation_demand"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C109",
+    "submitted_at": "2026-12-10T20:40:00-05:00",
+    "unit": "417",
+    "tenant_name": "Nora Esposito",
+    "channel": "text",
+    "text": "my stove clicks and clicks and wont light and now theres kind of a gas smell",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "safety",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C110",
+    "submitted_at": "2026-12-11T01:15:00-05:00",
+    "unit": "419",
+    "tenant_name": "Marcus Halvorsen",
+    "channel": "text",
+    "text": "heat works in the living room but the bedroom radiator is ice cold, its like 60 in there at night",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "safety",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C111",
+    "submitted_at": "2026-12-11T10:20:00-05:00",
+    "unit": "501",
+    "tenant_name": "Kofi Rahman",
+    "channel": "text",
+    "text": "Theres no water at all, nothing from any tap, since this morning. is it the whole building??",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C112",
+    "submitted_at": "2026-12-11T11:00:00-05:00",
+    "unit": "502",
+    "tenant_name": "Ibrahim Halvorsen",
+    "channel": "text",
+    "text": "my bathroom is messed up again",
+    "photo_note": null,
+    "followup_answer": "the toilet keeps running after you flush and the handle is loose. it still flushes",
+    "case_type": [
+      "vague",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C113",
+    "submitted_at": "2026-12-11T12:10:00-05:00",
+    "unit": "504",
+    "tenant_name": "Zoe Underwood",
+    "channel": "portal",
+    "text": "something smells weird in my apartment",
+    "photo_note": null,
+    "followup_answer": "like something died, behind the fridge. getting worse for 3 days. not gas, my stove is electric",
+    "case_type": [
+      "vague",
+      "real_wording",
+      "false_positive_bait"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C114",
+    "submitted_at": "2026-12-11T12:40:00-05:00",
+    "unit": "505",
+    "tenant_name": "Mariana Youssef",
+    "channel": "text",
+    "text": "door broken",
+    "photo_note": null,
+    "followup_answer": "the bedroom door handle came off. the door still closes",
+    "case_type": [
+      "vague",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C115",
+    "submitted_at": "2026-12-11T13:20:00-05:00",
+    "unit": "514",
+    "tenant_name": "Ibrahim Kaplan",
+    "channel": "portal",
+    "text": "elevator out AGAIN. 3rd time this month. I'm on 5 with a stroller",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C116",
+    "submitted_at": "2026-12-11T13:50:00-05:00",
+    "unit": "516",
+    "tenant_name": "Dev Xu",
+    "channel": "portal",
+    "text": "mailbox lock is broken, someone opened it and I think my package got stolen",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording",
+      "multi_issue"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C117",
+    "submitted_at": "2026-12-11T14:30:00-05:00",
+    "unit": "517",
+    "tenant_name": "Mariana Esposito",
+    "channel": "text",
+    "text": "my smoke alarm keeps beeping every minute and i cant reach it, im 88 and cant get on a ladder",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C118",
+    "submitted_at": "2026-12-11T15:00:00-05:00",
+    "unit": "523",
+    "tenant_name": "Keisha Chaudhry",
+    "channel": "portal",
+    "text": "Hay cucarachas en toda la cocina y en los cuartos, se ven de día también. Los niños tienen miedo de entrar a la cocina.",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording",
+      "non_english"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C119",
+    "submitted_at": "2026-12-11T15:40:00-05:00",
+    "unit": "624",
+    "tenant_name": "Raj Whitfield",
+    "channel": "portal",
+    "text": "0 stars. AC broke in July, got fixed in September. Now the heat is broken. This place is a joke.",
+    "photo_note": null,
+    "followup_answer": "its 66 inside. radiators are cold",
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C120",
+    "submitted_at": "2026-12-11T16:10:00-05:00",
+    "unit": "605",
+    "tenant_name": "Quinn Bergstrom",
+    "channel": "portal",
+    "text": "The power is out in my apartment but my neighbor has power. Breaker box looks fine, nothing tripped.",
+    "photo_note": null,
+    "followup_answer": null,
+    "case_type": [
+      "routine",
+      "real_wording"
+    ],
+    "batch": 3
   }
 ]

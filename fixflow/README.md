@@ -16,9 +16,7 @@ npm install          # installs the one dependency, the official Anthropic SDK
 npm start            # then open http://localhost:3000
 ```
 
-Then open the **⋯** menu and click **Load this week's requests** (72) to fill the inbox, or click **Tenant app** to report a problem as a resident.
-
-On Windows, double-click `Start_FixFlow.cmd` to start the local app from this folder. To use the microphone, enter your API key at its hidden prompt and keep the launcher window open. Then choose **Tenant app → Talk to us** in Chrome or Edge. [Voice setup and read-aloud tests](docs/VOICE.md)
+Then open the **⋯** menu and click **Load this week's requests** (120) to fill the inbox, or click **Tenant app** to report a problem as a resident.
 
 ### Two sides of the app
 
@@ -71,7 +69,7 @@ Each run writes `results/runs/<run_id>.json` (everything, including the exact pr
 | `web/` | Build script for the browser-only online demo. |
 | `test/` | Unit tests (`npm test`): safety rules, disguised hazards, after-hours and follow-up handling. |
 | `labeling/` | Human labeling kit: label the cases blind in `label-cases.html`, then `python3 eval/agreement.py`. |
-| `data/` | Synthetic building data, the 72 test complaints (photos in `data/photos/`), the answer key, planted patterns, priority guidelines. See `data/README.md`. |
+| `data/` | Synthetic building data, the 120 test complaints (photos in `data/photos/`), the answer key, planted patterns, priority guidelines. See `data/README.md`. |
 | `docs/PRODUCT_PLAN.md` | Product plan: user, scope, flows, metrics, milestones, cost and launch plan. |
 | `docs/SPEC.md` | Build contract: data shapes and API. |
 | `docs/RESULTS.md` | Measured results from real runs (accuracy, tokens, cost). |

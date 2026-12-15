@@ -5,7 +5,7 @@ import { loadData, unitInfo, SIM } from './data.js';
 
 export const TAG_GROUPS = {
   water_pressure: { tags: ['low_water_pressure', 'no_water'], label: 'low water pressure / no water' },
-  leaks: { tags: ['ceiling_leak', 'leak_under_sink', 'ceiling_stain', 'water_in_light_fixture', 'burst_pipe_flooding', 'ceiling_sagging'], label: 'leaks' },
+  leaks: { tags: ['ceiling_leak', 'leak_under_sink', 'ceiling_stain', 'water_in_light_fixture', 'burst_pipe_flooding', 'ceiling_sagging', 'water_intrusion'], label: 'leaks' },
   heat: { tags: ['no_heat', 'insufficient_heat', 'thermostat', 'radiator_leak_noise'], label: 'heating failures' },
   hot_water: { tags: ['no_hot_water', 'water_heater'], label: 'no hot water' },
   roaches: { tags: ['cockroaches'], label: 'cockroaches' },
@@ -41,12 +41,8 @@ function eventsFrom(requests) {
     if (!r.triage || r.status === 'rejected' || r.duplicate_of) continue;
     const u = unitInfo(r.unit);
     if (!u) continue;
-    const tags = new Map();
-    for (const tag of [r.triage.issue_tag, ...(r.triage.secondary_tags || [])]) {
-      const group = groupOf(tag);
-      if (group && !tags.has(group)) tags.set(group, tag);
-    }
-    for (const tag of tags.values()) {
+    const tags = [r.triage.issue_tag, ...(r.triage.secondary_tags || [])].filter(Boolean);
+    for (const tag of tags) {
       ev.push({ kind: 'request', id: r.id, case_id: r.source_case_id, unit: u.unit, floor: u.floor, stack: u.stack, wing: u.wing, tag, at: Date.parse(r.submitted_at) });
     }
   }
@@ -75,7 +71,7 @@ export function detectPatterns(requests, nowIso = SIM.now) {
   const recentFloor = ev.filter((e) => e.at >= now - 10 * DAY);
   for (const [k, arr] of Object.entries(groupBy(recentFloor, (e) => `${e.floor}|${e.group}`))) {
     const units = distinctUnits(arr);
-    if (units.length < 3 || distinctUnits(current(arr)).length < 2) continue;
+    if (units.length < 3 || current(arr).length < 2) continue;
     const [floor, group] = k.split('|');
     const wings = [...new Set(arr.map((e) => e.wing))];
     const oneWing = wings.length === 1;

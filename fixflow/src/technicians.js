@@ -61,6 +61,7 @@ function skillLevel(tech, category) {
  */
 export function recommendTechnician({ category, issue_tag, priority, submitted_at }, loadAdjust = {}) {
   const { technicians } = loadData();
+  if (category === 'non_maintenance') return null; // the office answers; no technician
   const needVendor = VENDOR_TAGS[issue_tag];
   let pool = technicians.filter((t) => {
     if (needVendor) return t.type === 'vendor' && (t.primary_skills || []).includes('elevator_common');
