@@ -25,7 +25,10 @@ Then open the **⋯** menu and click **Load this week's requests** (120) to fill
 
 ### Online demo
 
-`npm run build:web` writes a single-page version (`dist-web/`) that runs in the browser with no server; the published copy triages new requests with the viewer's own Claude account.
+`npm run build:web` writes a single-page version (`dist-web/`) that runs in the browser with no server and no API key.
+
+- **On Vercel** (the live demo link above) no AI is connected. New requests from the Tenant app are triaged by the keyword rules (the `rules` provider below), with the same safety rules, technician choice and pattern checks as the full app. The week's 120 requests and the Test bench show recorded results from the full app's final run with Claude.
+- **Opened inside the Claude app**, the same page triages new requests with Claude on the viewer's own Claude account.
 
 ### Choose how the AI runs (Settings screen)
 
@@ -34,6 +37,8 @@ Then open the **⋯** menu and click **Load this week's requests** (120) to fill
 | `claude-cli` — Claude Code on your own login | Claude Code installed and logged in (`claude` works in your terminal) | Fine for a prototype and demo on your own laptop. Not a launch. Photos are not sent in this mode (only their text description). |
 | `anthropic` — your own API key | `export ANTHROPIC_API_KEY=...` in the terminal **before** `npm start` (or run `ant auth login`) | Optional and at your own cost: set a spending limit in the Anthropic Console. The key stays on the server and is never sent to the browser. Photos are analyzed. |
 | `rules` — no AI | nothing | Keyword baseline used for the before/after comparison and offline demos. |
+
+**What we chose and why:** `claude-cli` for building, the demo and every recorded test run: it needs no API key, so there is no key to leak and no separate bill for a class prototype. A real launch would use `anthropic` with a key held on the server, because it analyzes photos and does not depend on one person's login. Either way the key is read from an environment variable, never committed and never sent to the browser.
 
 Defaults: model `claude-opus-5-5`, effort `low`, prompt `v2`. You can also set `FIXFLOW_PROVIDER`, `FIXFLOW_MODEL`, `FIXFLOW_EFFORT`, `PORT` as environment variables.
 
