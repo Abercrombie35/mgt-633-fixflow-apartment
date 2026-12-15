@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "eval": "node eval/run_eval.js",
-    "test": "node --test test/rules.test.js test/followup.test.js test/disguised.test.js test/followup-loop.test.js test/story-01-tenant-intake.test.js test/story-02-vague-complaint-follow-up.test.js test/story-03-repair-history.test.js test/story-05-technician-rules.test.js test/story-06-draft-work-order.test.js test/story-07-building-patterns.test.js test/story-08-safety-net.test.js test/story-09-after-hours.test.js test/story-10-priority-gaming.test.js",
+    "test": "node --test test/rules.test.js test/followup.test.js test/disguised.test.js test/followup-loop.test.js test/story-01-tenant-intake.test.js test/story-02-vague-complaint-follow-up.test.js test/story-03-repair-history.test.js test/story-04-category-and-priority.test.js test/story-05-technician-rules.test.js test/story-06-draft-work-order.test.js test/story-07-building-patterns.test.js test/story-08-safety-net.test.js test/story-09-after-hours.test.js test/story-10-priority-gaming.test.js test/story-14-test-bench.test.js test/story-15-fairness.test.js",
     "build:web": "node web/build.mjs"
   },
   "engines": {
