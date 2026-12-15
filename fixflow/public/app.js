@@ -1631,7 +1631,7 @@ async function viewSettings(root) {
     ? h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', { class: 'h3' }, 'How this online demo runs')),
       h('div', { class: 'panel-body stack' },
         h('div', { class: 'keystate' }, h('span', { class: 'chip ' + (cur.claude_available ? 'chip-green' : 'chip-amber') }, cur.claude_available ? 'Claude available' : cur.claude_available === false ? 'Claude unavailable here' : 'Checking…'),
-          h('span', { class: 'small muted' }, 'New requests are triaged by Claude on your own Claude account through this page. No API key is used or stored.')),
+          h('span', { class: 'small muted' }, cur.claude_available === false ? 'No AI is connected here, so new requests are triaged by the keyword rules. Opened inside the Claude app, this page uses Claude on your own account. No API key is used or stored.' : 'New requests are triaged by Claude on your own Claude account through this page. No API key is used or stored.')),
         h('p', { class: 'small muted' }, 'The same safety rules, technician scheduling and pattern detection as the full app run here in your browser. The full app on a laptop also runs new test runs and reports exact tokens and cost.'),
         h('p', { class: 'small muted' }, 'Pick "Rules only" to try it with no AI at all.')))
     : h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', { class: 'h3' }, 'Credentials')),

@@ -1,4 +1,5 @@
 // Starts a private copy of the FixFlow server for a test, with the no-AI rules provider.
+// `env` adds or overrides environment variables for that server (for example a fake API key).
 // The copy lives in a temp folder, so the test never touches results/state.json or uploads.
 import { spawn } from 'node:child_process';
 import { cp, mkdtemp, rm, symlink } from 'node:fs/promises';
@@ -17,14 +18,14 @@ function freePort() {
   });
 }
 
-export async function startServer(t) {
+export async function startServer(t, { env = {} } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'fixflow-test-'));
   await Promise.all(['server.js', 'package.json', 'src', 'data', 'public'].map((p) => cp(path.join(ROOT, p), path.join(root, p), { recursive: true })));
   await symlink(path.join(ROOT, 'node_modules'), path.join(root, 'node_modules'), 'junction').catch(() => {});
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: root,
-    env: { ...process.env, PORT: String(port), FIXFLOW_PROVIDER: 'rules', ANTHROPIC_API_KEY: '', CLAUDE_BIN: path.join(root, 'no-claude-cli') },
+    env: { ...process.env, PORT: String(port), FIXFLOW_PROVIDER: 'rules', ANTHROPIC_API_KEY: '', CLAUDE_BIN: path.join(root, 'no-claude-cli'), ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   t.after(async () => {
