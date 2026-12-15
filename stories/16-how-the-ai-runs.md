@@ -8,10 +8,10 @@ As the team, I want to choose how the live AI runs (Path C), so that tenants get
 
 ## Acceptance criteria
 
-- [ ] Choose between Claude Code on our own login and our own API key, and write down why.
-- [ ] API keys are never committed or sent to the browser.
-- [ ] The README explains the setup.
-- [ ] The README also notes that the Vercel demo has no live AI and falls back to keyword rules.
+- [x] Choose between Claude Code on our own login and our own API key, and write down why.
+- [x] API keys are never committed or sent to the browser.
+- [x] The README explains the setup.
+- [x] The README also notes that the Vercel demo has no live AI and falls back to keyword rules.
 
 ## Source
 
