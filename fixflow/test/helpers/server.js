@@ -1,5 +1,6 @@
 // Starts a private copy of the FixFlow server for a test, with the no-AI rules provider.
 // `env` adds or overrides environment variables for that server (for example a fake API key).
+// `runs` copies those recorded test-bench runs (results/runs/<id>.json) into the copy, for "Load this week".
 // The copy lives in a temp folder, so the test never touches results/state.json or uploads.
 import { spawn } from 'node:child_process';
 import { cp, mkdtemp, rm, symlink } from 'node:fs/promises';
@@ -18,10 +19,11 @@ function freePort() {
   });
 }
 
-export async function startServer(t, { env = {} } = {}) {
+export async function startServer(t, { env = {}, runs = [] } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'fixflow-test-'));
   await Promise.all(['server.js', 'package.json', 'src', 'data', 'public'].map((p) => cp(path.join(ROOT, p), path.join(root, p), { recursive: true })));
   await symlink(path.join(ROOT, 'node_modules'), path.join(root, 'node_modules'), 'junction').catch(() => {});
+  for (const id of runs) await cp(path.join(ROOT, 'results', 'runs', `${id}.json`), path.join(root, 'results', 'runs', `${id}.json`));
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: root,

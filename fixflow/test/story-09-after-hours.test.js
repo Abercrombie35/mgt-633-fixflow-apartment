@@ -4,8 +4,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { triageRequest } from '../src/triage.js';
 import { handleTenantMessage } from '../src/followup.js';
-import { afterHoursPlan, isAfterHours, OFFICE } from '../src/afterhours.js';
+import { afterHoursPlan, isAfterHours, OFFICE, replayAfterHours } from '../src/afterhours.js';
 import { loadData, localParts } from '../src/data.js';
+import { getRunRaw } from '../src/eval.js';
+import { startServer } from './helpers/server.js';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 
 const S = { provider: 'rules', model: 'keyword-rules', effort: 'low', prompt_version: 'v2' };
 const THU_2AM = '2026-12-10T02:05:00-05:00';
@@ -196,4 +204,66 @@ test('the tenant is told who is coming only in words that match when they can co
   assert.deepEqual(gap.notify.map((n) => n.who), ['Property manager']);
 
   assert.equal(afterHoursPlan({ at: TUE_10AM, technician: tech, triage }), null, 'nothing extra in office hours');
+});
+
+// The demo week replays the final test-bench run, recorded before this fix. Five of its after-hours
+// emergencies had nobody qualified on call but named a technician anyway; the replay rewords that
+// code-written sentence. The saved run file is not changed, and the AI's own words stay as recorded.
+const FINAL = 'opus55-v4-120-final';
+const GAP_CASES = ['C24', 'C30', 'C36', 'C93', 'C110'];
+const NO_ONE = 'no technician who can handle this is on call right now, so we are phoning the building manager, who will send an emergency contractor.';
+
+function assertReworded(r, recorded) {
+  const name = recorded.technician.name;
+  assert.ok(recorded.triage.tenant_reply.includes(`our on-call technician, ${name},`), 'the recorded reply named the technician');
+  assert.ok(!r.triage.tenant_reply.includes(name), `${r.source_case_id || ''} still names ${name}`);
+  assert.ok(r.triage.tenant_reply.includes(NO_ONE));
+  assert.ok(r.triage.tenant_reply.includes(OFFICE.emergency_line));
+  assert.ok(r.conversation.filter((m) => m.role === 'agent').every((m) => !m.text.includes(`our on-call technician, ${name},`)), 'the tenant conversation is reworded too');
+  assert.equal(r.after_hours.technician_phoned, false);
+  assert.deepEqual(r.after_hours.notify.map((n) => n.who), ['Property manager']);
+  // Everything the AI wrote before the after-hours sentence is exactly as recorded.
+  const cut = (s) => s.slice(0, s.indexOf("It's after office hours"));
+  assert.equal(cut(r.triage.tenant_reply), cut(recorded.triage.tenant_reply));
+}
+
+test('replaying the recorded week rewords exactly the five after-hours replies that named an off-duty technician', () => {
+  const raw = getRunRaw(FINAL);
+  const before = JSON.stringify(raw);
+  const reworded = [];
+  for (const res of raw.results) {
+    if (!res.request?.after_hours) continue;
+    const out = replayAfterHours(res.request);
+    if (out === res.request) continue;
+    reworded.push(res.id);
+    assert.ok(res.request.technician.coverage_gap, `${res.id} had a coverage gap`);
+    assertReworded(out, res.request);
+  }
+  assert.deepEqual(reworded, GAP_CASES);
+  assert.equal(JSON.stringify(raw), before, 'the recorded run itself is not changed');
+});
+
+test('"Load this week\'s requests" on the server shows the reworded replies', async (t) => {
+  const app = await startServer(t, { runs: [FINAL] });
+  const loaded = await app.post('/api/demo/load-week', {});
+  assert.equal(loaded.status, 200);
+  assert.equal(loaded.body.source, FINAL);
+  const week = (await app.get('/api/requests')).body;
+  const recorded = Object.fromEntries(getRunRaw(FINAL).results.map((x) => [x.id, x.request]));
+  for (const id of GAP_CASES) assertReworded(week.find((r) => r.source_case_id === id), recorded[id]);
+  const c54 = week.find((r) => r.source_case_id === 'C54'); // Thursday 2:05 am gas: Marcus Reyes is on call
+  assert.equal(c54.triage.tenant_reply, recorded.C54.triage.tenant_reply, 'replies that were right stay exactly as recorded');
+  assert.ok(c54.triage.tenant_reply.includes(`our on-call technician, ${c54.technician.name},`));
+});
+
+test('the online demo (Vercel) shows the reworded replies', async (t) => {
+  const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const out = await mkdtemp(path.join(os.tmpdir(), 'fixflow-web-'));
+  t.after(() => rm(out, { recursive: true, force: true }));
+  await promisify(execFile)(process.execPath, ['web/build.mjs', out], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 });
+  const { week } = JSON.parse(await readFile(path.join(out, 'data.json'), 'utf8'));
+  const recorded = Object.fromEntries(getRunRaw(FINAL).results.map((x) => [x.id, x.request]));
+  for (const id of GAP_CASES) assertReworded(week.find((r) => r.source_case_id === id), recorded[id]);
+  const c54 = week.find((r) => r.source_case_id === 'C54');
+  assert.equal(c54.triage.tenant_reply, recorded.C54.triage.tenant_reply);
 });

@@ -69,3 +69,24 @@ export function afterHoursPlan({ at, technician, triage, emergency = false }) {
     simulated: true,
   };
 }
+
+/**
+ * Replaying a recorded request (the demo week replays the final test-bench run, recorded before code
+ * stopped naming an off-duty technician): re-derive the code-written after-hours part with today's rules.
+ * Only the after-hours sentence changes; the AI's own words stay as recorded, and the input is not changed.
+ * Returns the request to show (a reworded copy, or the same object when nothing changes).
+ */
+export function replayAfterHours(r) {
+  const old = r?.after_hours;
+  if (!old?.tenant_line || !r.triage || !String(r.triage.tenant_reply || '').includes(old.tenant_line)) return r;
+  const emergency = r.triage.emergency ?? /call 911 first/.test(old.tenant_line);
+  const plan = afterHoursPlan({ at: r.last_activity || r.submitted_at, technician: r.technician, triage: r.triage, emergency });
+  if (!plan || plan.tenant_line === old.tenant_line) return r;
+  const swap = (s) => String(s).split(old.tenant_line).join(plan.tenant_line);
+  return {
+    ...r,
+    triage: { ...r.triage, tenant_reply: swap(r.triage.tenant_reply) },
+    conversation: (r.conversation || []).map((m) => (m.role === 'agent' && typeof m.text === 'string' ? { ...m, text: swap(m.text) } : m)),
+    after_hours: { ...plan, reworded_on_replay: true },
+  };
+}

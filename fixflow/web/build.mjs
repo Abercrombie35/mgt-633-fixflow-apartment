@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { loadData, SIM } from '../src/data.js';
 import { listRuns, getRun, getRunRaw } from '../src/eval.js';
+import { replayAfterHours } from '../src/afterhours.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.argv[2] || path.join(ROOT, 'dist-web');
@@ -20,7 +21,8 @@ const week = d.complaints.map((c) => {
   const cached = raw.results.find((r) => r.id === c.id).request;
   seq += 1;
   const id = `R-${seq}`;
-  const r = { ...cached, id, source_case_id: c.id, demo_from_run: FINAL };
+  // Recorded before the after-hours fix: replayAfterHours rewords that code-written sentence to today's rules.
+  const r = replayAfterHours({ ...cached, id, source_case_id: c.id, demo_from_run: FINAL });
   if (c.photo_file) {
     const pf = path.join(ROOT, 'data', c.photo_file);
     if (fs.existsSync(pf)) r.photos = [`data:image/${path.extname(pf).slice(1).replace('jpg', 'jpeg')};base64,${fs.readFileSync(pf).toString('base64')}`];
