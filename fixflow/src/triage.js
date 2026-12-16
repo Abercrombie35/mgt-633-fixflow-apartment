@@ -7,6 +7,7 @@ import { systemPrompt, userPrompt, outputSchema } from './prompt.js';
 import { enforce, safetyInstructions, isEmergency, strip911 } from './rules.js';
 import { recommendTechnician } from './technicians.js';
 import { afterHoursPlan } from './afterhours.js';
+import { workOrderHistory } from './history.js';
 
 export const DEFAULT_SETTINGS = {
   provider: process.env.FIXFLOW_PROVIDER || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : 'claude-cli'),
@@ -173,10 +174,12 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
   const due = p ? addHours(req.submitted_at, p.correct_within_hours) : null;
   const tagLabel = tagIndex[triage.issue_tag]?.label || triage.issue_tag;
   const prevWo = req.work_order;
+  const pastRepairs = workOrderHistory(req.unit, triage, req.submitted_at); // related repairs in this unit, for the technician
   const work_order = status === 'needs_info' ? null : {
     number: prevWo?.number || `WO-26-${String(req.id).replace(/\D/g, '')}`,
     title: `${tagLabel} — Unit ${req.unit}`,
-    description: `${triage.summary}\n\nTenant reported: "${tenantText.slice(0, 600)}"${triage.secondary_tags.length ? `\n\nAlso mentioned: ${triage.secondary_tags.map((t) => tagIndex[t]?.label || t).join(', ')}` : ''}`,
+    description: `${triage.summary}\n\nTenant reported: "${tenantText.slice(0, 600)}"${triage.secondary_tags.length ? `\n\nAlso mentioned: ${triage.secondary_tags.map((t) => tagIndex[t]?.label || t).join(', ')}` : ''}${pastRepairs.note ? `\n\n${pastRepairs.note}` : ''}`,
+    related_history: pastRepairs.ids,
     category: triage.category,
     issue_tag: triage.issue_tag,
     priority: triage.priority,

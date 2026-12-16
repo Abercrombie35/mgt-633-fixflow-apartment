@@ -11,6 +11,7 @@ import { handleTenantMessage, completeRequest, markRead } from './src/followup.j
 import { detectPatterns } from './src/patterns.js';
 import { apiKeyPresent, cliAvailable } from './src/llm.js';
 import { replayAfterHours } from './src/afterhours.js';
+import { replayWorkOrderHistory } from './src/history.js';
 import { runEval, listRuns, getRun, getRunRaw } from './src/eval.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -104,7 +105,8 @@ async function loadWeek() {
     const req = newRequest({ unit: c.unit, tenant_name: c.tenant_name, text: c.text, channel: c.channel, submitted_at: c.submitted_at, photo_note: c.photo_note, photos: c.photo_file ? [`/data/${c.photo_file}`] : [], source_case_id: c.id });
     const cached = byCase[c.id];
     if (cached) {
-      const { id, ...rest } = replayAfterHours(cached); // recorded before the after-hours fix: reword that sentence
+      // Recorded before two later code changes: reword the after-hours sentence, and list past repairs in the work order.
+      const { id, ...rest } = replayWorkOrderHistory(replayAfterHours(cached));
       Object.assign(req, rest, { id: req.id, source_case_id: c.id, demo_from_run: run.run_id });
       if (req.work_order) req.work_order.number = `WO-26-${req.id.replace(/\D/g, '')}`;
     } else {

@@ -6,7 +6,7 @@ One card per scrum story, each with its pull request. Story points are in the ti
 |---|---|---|---|---|
 | 1 | [Tenant submits a maintenance request with photos](01-tenant-intake.md) | 3 | Done | [#1](https://github.com/Abercrombie35/mgt-633-fixflow-apartment/pull/1) |
 | 2 | [Ask a follow-up question when a complaint is too vague](02-vague-complaint-follow-up.md) | 5 | Done | [#2](https://github.com/Abercrombie35/mgt-633-fixflow-apartment/pull/2) |
-| 3 | [Check the unit's repair history during triage](03-repair-history.md) | 3 | Done, except history in the work order (see card) | [#3](https://github.com/Abercrombie35/mgt-633-fixflow-apartment/pull/3) |
+| 3 | [Check the unit's repair history during triage](03-repair-history.md) | 3 | Done | [#3](https://github.com/Abercrombie35/mgt-633-fixflow-apartment/pull/3) |
 | 4 | [Assign category and priority from public HUD NSPIRE guidelines](04-category-and-priority.md) | 5 | Done | [#4](https://github.com/Abercrombie35/mgt-633-fixflow-apartment/pull/4) |
 | 5 | [Recommend a technician using rules in code](05-technician-rules-in-code.md) | 5 | Done, except a booking calendar (see card) | [#5](https://github.com/Abercrombie35/mgt-633-fixflow-apartment/pull/5) |
 | 6 | [Draft a work order for the manager's approval](06-draft-work-order.md) | 3 | Done | [#6](https://github.com/Abercrombie35/mgt-633-fixflow-apartment/pull/6) |

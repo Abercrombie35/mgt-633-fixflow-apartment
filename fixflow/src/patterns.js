@@ -15,7 +15,7 @@ export const TAG_GROUPS = {
   drains: { tags: ['drain_clog', 'sewage_backup', 'toilet_clog'], label: 'drain backups' },
 };
 
-const groupOf = (tag) => Object.entries(TAG_GROUPS).find(([, g]) => g.tags.includes(tag))?.[0] || null;
+export const groupOf = (tag) => Object.entries(TAG_GROUPS).find(([, g]) => g.tags.includes(tag))?.[0] || null;
 
 const ACTIONS = {
   water_pressure: { cause: 'a failing booster pump or pressure-reducing valve serving that zone', action: 'Have the plumber check the booster pump / PRV for this zone before visiting units one by one.' },

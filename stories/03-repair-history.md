@@ -10,7 +10,7 @@ As a property manager, I want each request checked against the unit's past repai
 
 - [x] Triage looks up the unit's past repairs related to the new problem.
 - [x] A repeat problem in the same unit within a set time window is flagged.
-- [ ] Relevant history appears in the draft work order. *(Not yet: the history is shown to the manager next to the draft and sent to the AI, but it is not written into the work order itself.)*
+- [x] Relevant history appears in the draft work order.
 
 ## Source
 
