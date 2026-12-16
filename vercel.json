@@ -3,5 +3,11 @@
   "framework": null,
   "installCommand": "cd fixflow && npm install",
   "buildCommand": "cd fixflow && npm run build:web",
-  "outputDirectory": "fixflow/dist-web"
+  "outputDirectory": "fixflow/dist-web",
+  "functions": {
+    "api/tickets.js": {
+      "includeFiles": "fixflow/data/**",
+      "maxDuration": 30
+    }
+  }
 }

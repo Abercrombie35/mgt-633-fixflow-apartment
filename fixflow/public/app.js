@@ -340,7 +340,10 @@ function requestRow(r, opts = {}) {
         h('span', { title: fmtDT(r.submitted_at) }, since(r.submitted_at)),
         opts.compact ? prioBadge(t.priority, { short: true }) : (r.technician?.name ? h('span', null, `→ ${r.technician.name}`) : null)),
       !opts.compact && reason ? h('div', { class: 'rq-m' }, h('span', { class: 'rq-flag' }, reason.replace(/^(Code safety net|AI): /, ''))) : null,
-      r.new_tenant_message_after_decision || r.reopened || r.after_hours || r.checks?.photo_mismatch || (r.status === 'needs_info' && r.checks?.watch) ? h('div', { class: 'rq-m' },
+      r.live || r.new_tenant_message_after_decision || r.reopened || r.after_hours || r.checks?.photo_mismatch || (r.status === 'needs_info' && r.checks?.watch) ? h('div', { class: 'rq-m' },
+        r.live ? h('span', { class: 'chip chip-blue' }, 'Live ticket') : null,
+        r.live && r.ai_pending ? h('span', { class: 'chip chip-amber' }, 'Claude reviewing…') : null,
+        r.live && r.ai_failed ? h('span', { class: 'chip chip-red' }, 'Claude failed: code triage kept') : null,
         r.new_tenant_message_after_decision ? h('span', { class: 'chip chip-blue' }, 'New message from tenant') : null,
         r.reopened && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, 'Reopened by tenant') : null,
         r.after_hours && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, r.after_hours.technician_phoned === false ? 'After hours: no tech on call' : 'After hours: on-call phoned') : null,
@@ -516,7 +519,10 @@ function renderRequest(root, r) {
         h('span', null, `Floor ${r.floor ?? String(r.unit)[0]}, ${humanize(r.wing || '')} wing`),
         h('span', null, r.tenant_name || ''),
         h('span', null, `${humanize(r.channel || 'portal')}, ${since(r.submitted_at)}`),
-        h('span', { class: 'faint' }, r.id + (r.source_case_id ? ` · test case ${r.source_case_id}` : ''))),
+        h('span', { class: 'faint' }, r.id + (r.source_case_id ? ` · test case ${r.source_case_id}` : '') + (r.live ? ` · GitHub issue #${r.issue_number}` : ''))),
+      r.live ? h('p', { class: 'small muted' }, r.ai_pending ? 'Live ticket. Claude is reviewing it in the cloud; reload in about a minute for its triage. What you see now is the instant triage by code.'
+        : r.ai_failed ? `Live ticket. Claude could not triage it (${r.ai_error || 'see the GitHub issue'}), so the instant triage by code is shown.`
+          : `Live ticket, triaged by ${r.llm?.provider === 'claude-cli' ? 'Claude' : 'code'}.`) : null,
       h('div', { class: 'd-badges' }, prioBadge(t.priority), stateLabel(r.status),
         t.safety_critical ? h('span', { class: 'chip chip-red' }, icon('shield'), 'Safety-critical') : null,
         t.injection_suspected || c.injection_hits?.length ? h('span', { class: 'chip chip-amber' }, icon('code'), 'Injection attempt flagged') : null))));
@@ -941,6 +947,7 @@ function renderTenantForm(body) {
   paintCats();
 
   const submitBtn = h('button', { class: 'btn btn-dark btn-lg btn-block', type: 'submit' }, 'Send request');
+  const live = Boolean(store.state?.settings?.live);
   const form = h('form', { class: 'book', novalidate: true, onsubmit: submit, 'aria-labelledby': 'book-h' },
     h('div', { class: 'stack' },
       h('div', null, h('h2', { class: 'book-h', id: 'book-h' }, 'Your request'), h('p', { class: 'small muted' }, 'Free for residents. The building manager approves every repair.')),
@@ -949,9 +956,10 @@ function renderTenantForm(body) {
         h('div', { class: 'field' }, h('label', { for: 't-unit' }, 'Unit'), unitIn, units),
         h('div', { class: 'field' }, h('label', { for: 't-name' }, 'Name'), nameIn)),
       h('div', { class: 'field' }, h('label', { for: 't-text' }, 'What’s going on?'), textIn),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Photos (optional)'), photoRow),
+      live ? null : h('div', { class: 'field' }, h('span', { class: 'label' }, 'Photos (optional)'), photoRow),
+      live ? h('p', { class: 'small', role: 'note' }, h('b', null, 'Class project demo. '), 'Maple Court is a made-up building and nobody is dispatched. Your request is saved as a ticket the project team can read, so please don’t enter real personal information. In a real emergency, call 911.') : null,
       submitBtn,
-      h('p', { class: 'tiny muted' }, 'Units run from 101 to 625. You’ll get a reply in a few seconds.')));
+      h('p', { class: 'tiny muted' }, live ? 'Units run from 101 to 625. Safety steps come at once; Claude’s reply follows in about a minute.' : 'Units run from 101 to 625. You’ll get a reply in a few seconds.')));
 
   append(body, [
     h('div', { class: 't-hero' },
@@ -1018,6 +1026,24 @@ function downscale(file, max = 1280, quality = 0.82) {
   });
 }
 
+// Live ticket waiting for Claude: check again every 15 seconds for up to 4 minutes, without wiping a reply being typed.
+function pollLiveTicket(body, r) {
+  if (pollLiveTicket.id !== r.id) { pollLiveTicket.id = r.id; pollLiveTicket.tries = 0; }
+  if (++pollLiveTicket.tries > 16) return;
+  const hash = location.hash;
+  pollTimer = setTimeout(async () => {
+    if (location.hash !== hash) return;
+    const typing = document.activeElement && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName) && document.activeElement.value;
+    if (typing) { pollLiveTicket(body, r); return; }
+    try {
+      const fresh = await api(`/api/requests/${encodeURIComponent(r.id)}`);
+      if (location.hash !== hash) return;
+      tenantSession.req = fresh;
+      renderTenantChat(body);
+    } catch { pollLiveTicket(body, r); }
+  }, 15000);
+}
+
 function renderTenantChat(body) {
   clear(body);
   const r = tenantSession.req;
@@ -1032,7 +1058,11 @@ function renderTenantChat(body) {
     chat.append(el);
   });
   if (!r.pending && t.tenant_reply && !conv.some((m) => m.role === 'agent')) chat.append(msgBubble({ role: 'agent', text: t.tenant_reply }));
-  if (!r.pending && r.llm?.provider === 'rules') chat.append(h('p', { class: 'small muted', style: { textAlign: 'center', margin: '4px 0' } }, 'These replies come from simple keyword rules, because Claude is not available here. Open the page in a browser on claude.ai to use Claude.'));
+  if (!r.pending && r.live) {
+    const note = r.ai_pending ? 'Claude is reviewing your request now. Its reply will appear here in about a minute.' : r.ai_failed ? 'Claude could not review this request, so the reply above came from our safety rules. The building manager has it.' : '';
+    if (note) chat.append(h('p', { class: 'small muted', role: 'status', style: { textAlign: 'center', margin: '4px 0' } }, note));
+    if (r.ai_pending) pollLiveTicket(body, r);
+  } else if (!r.pending && r.llm?.provider === 'rules') chat.append(h('p', { class: 'small muted', style: { textAlign: 'center', margin: '4px 0' } }, 'These replies come from simple keyword rules, because Claude is not available here. Open the page in a browser on claude.ai to use Claude.'));
   if (r.pending) chat.append(h('div', { class: 'typing', role: 'status' }, h('span', { class: 'spinner' }), r.id ? 'Sending…' : 'Reading your request…'));
 
   const tech = techName(r.work_order?.technician_id || r.technician?.id);
@@ -1627,7 +1657,15 @@ async function viewSettings(root) {
   const effort = h('select', { class: 'select', id: 's-effort' }, ['low', 'medium', 'high'].map((v) => h('option', { value: v, selected: cur.effort === v }, v)));
   const btn = h('button', { class: 'btn btn-dark', type: 'submit' }, 'Save');
   const keyOk = !!cur.api_key_present;
-  const about = cur.demo
+  const about = cur.demo && cur.live
+    ? h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', { class: 'h3' }, 'How this online demo runs')),
+      h('div', { class: 'panel-body stack' },
+        h('div', { class: 'keystate' }, h('span', { class: 'chip chip-green' }, 'Live tickets on'),
+          h('span', { class: 'small muted' }, 'New requests from the Tenant app are saved as GitHub issues in the project repository. Code triages each one at once (safety net, technician, draft work order); then a GitHub Action has Claude triage it, usually within a minute.')),
+        h('div', { class: 'keystate' }, h('span', { class: 'chip ' + (cur.live_manager ? 'chip-green' : 'chip-amber') }, cur.live_manager ? 'Manager signed in' : 'Manager not signed in'),
+          h('span', { class: 'small muted' }, 'Live tickets show in Requests after manager sign-in (link in the banner above). Approving, rejecting and marking jobs done need the manager passcode. Closing a ticket’s GitHub issue also marks the job done.')),
+        h('p', { class: 'small muted' }, 'The week’s 120 requests and the Test bench are recorded results from the full app’s final run.')))
+    : cur.demo
     ? h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', { class: 'h3' }, 'How this online demo runs')),
       h('div', { class: 'panel-body stack' },
         h('div', { class: 'keystate' }, h('span', { class: 'chip ' + (cur.claude_available ? 'chip-green' : 'chip-amber') }, cur.claude_available ? 'Claude available' : cur.claude_available === false ? 'Claude unavailable here' : 'Checking…'),

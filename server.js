@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { ROOT, SIM, loadData, unitInfo, unitHistory } from './src/data.js';
 import state, { load, save, newRequest } from './src/store.js';
 import { triageRequest } from './src/triage.js';
-import { handleTenantMessage, completeRequest, markRead } from './src/followup.js';
+import { handleTenantMessage, completeRequest, markRead, applyDecision } from './src/followup.js';
 import { detectPatterns } from './src/patterns.js';
 import { apiKeyPresent, cliAvailable } from './src/llm.js';
 import { replayAfterHours } from './src/afterhours.js';
@@ -191,28 +191,8 @@ async function api(req, res, url) {
   if (m === 'POST' && (mm = /^\/api\/requests\/([\w-]+)\/decision$/.exec(p))) {
     const r = find(mm[1]);
     if (!r) return send(res, 404, { error: 'Not found' });
-    const b = await readBody(req);
-    if (!['approve', 'reject'].includes(b.action)) return send(res, 400, { error: 'action must be approve or reject' });
-    if (!r.work_order) return send(res, 400, { error: 'This request has no work order yet (waiting on tenant info).' });
-    if (r.decision) return send(res, 409, { error: `Already ${r.decision.action === 'approve' ? 'approved' : 'rejected'}.` });
-    if (b.action === 'reject' && r.triage?.priority === 'P1' && !String(b.note || '').trim()) return send(res, 400, { error: 'Rejecting an emergency needs a note explaining why.' });
-    const edits = b.work_order || {};
-    if (edits.priority !== undefined && !['P1', 'P2', 'P3', 'P4'].includes(edits.priority)) return send(res, 400, { error: 'Priority must be P1–P4.' });
-    if (edits.due_by !== undefined && Number.isNaN(Date.parse(edits.due_by))) return send(res, 400, { error: 'due_by must be a date and time.' });
-    const techId = b.technician_id || edits.technician_id;
-    if (techId) {
-      const t = loadData().techIndex[techId];
-      if (!t) return send(res, 400, { error: 'Unknown technician' });
-      const cat = r.work_order.category;
-      const skilled = (t.primary_skills || []).includes(cat) || (t.secondary_skills || []).includes(cat);
-      if (!skilled) return send(res, 400, { error: `${t.name} is not qualified for ${cat} work.` });
-    }
-    for (const k of ['title', 'description', 'priority', 'due_by', 'access_notes']) if (edits[k] !== undefined) r.work_order[k] = String(edits[k]).slice(0, 4000);
-    if (techId) r.work_order.technician_id = techId;
-    r.work_order.status = b.action === 'approve' ? 'approved' : 'rejected';
-    r.status = b.action === 'approve' ? 'approved' : 'rejected';
-    r.decision = { action: b.action, note: String(b.note || ''), at: SIM.now, by: 'manager', edited: Object.keys(edits).length > 0 || Boolean(techId) };
-    if (b.note) r.conversation.push({ role: 'manager', text: String(b.note), at: SIM.now });
+    const err = applyDecision(r, await readBody(req), SIM.now);
+    if (err) return send(res, err.code, { error: err.error });
     save();
     return send(res, 200, r);
   }

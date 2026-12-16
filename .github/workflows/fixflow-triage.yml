@@ -1,0 +1,49 @@
+# Claude triage for live tickets. The website (Vercel function api/tickets.js) files each tenant request
+# as an issue and adds the `needs-ai` label; this job then runs FixFlow's triage with Claude and writes the
+# result back to the issue. Setup: README, "Live tickets". Needs the CLAUDE_CODE_OAUTH_TOKEN secret.
+name: FixFlow Claude triage
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: fixflow-ticket-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    if: github.event.label.name == 'needs-ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: fixflow/package-lock.json
+
+      - name: Install FixFlow
+        working-directory: fixflow
+        run: npm ci --omit=dev
+
+      - name: Install Claude Code
+        env:
+          DISABLE_AUTOUPDATER: '1'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Triage the ticket with Claude
+        working-directory: fixflow
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          FIXFLOW_MODEL: ${{ vars.FIXFLOW_MODEL }}
+          DISABLE_AUTOUPDATER: '1'
+        run: node scripts/triage-issue.mjs

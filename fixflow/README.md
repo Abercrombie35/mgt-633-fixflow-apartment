@@ -27,7 +27,8 @@ Then open the **⋯** menu and click **Load this week's requests** (120) to fill
 
 `npm run build:web` writes a single-page version (`dist-web/`) that runs in the browser with no server and no API key.
 
-- **On Vercel** (the live demo link above) no AI is connected. New requests from the Tenant app are triaged by the keyword rules (the `rules` provider below), with the same safety rules, technician choice and pattern checks as the full app. The week's 120 requests and the Test bench show recorded results from the full app's final run with Claude.
+- **On Vercel** (the live demo link above) no AI is connected inside the page. New requests from the Tenant app are triaged by the keyword rules (the `rules` provider below), with the same safety rules, technician choice and pattern checks as the full app. The week's 120 requests and the Test bench show recorded results from the full app's final run with Claude.
+- **On Vercel with live tickets turned on** (see [Live tickets on the online site](#live-tickets-on-the-online-site)), each new tenant request is saved as a GitHub issue in this repository, and Claude triages it in a GitHub Action about a minute later. Until the settings below are added, the site behaves as in the first bullet.
 - **Opened inside the Claude app**, the same page triages new requests with Claude on the viewer's own Claude account.
 
 ### Choose how the AI runs (Settings screen)
@@ -41,6 +42,40 @@ Then open the **⋯** menu and click **Load this week's requests** (120) to fill
 **What we chose and why:** `claude-cli` for building, the demo and every recorded test run: it needs no API key, so there is no key to leak and no separate bill for a class prototype. A real launch would use `anthropic` with a key held on the server, because it analyzes photos and does not depend on one person's login. Either way the key is read from an environment variable, never committed and never sent to the browser.
 
 Defaults: model `claude-opus-5-5`, effort `low`, prompt `v2`. You can also set `FIXFLOW_PROVIDER`, `FIXFLOW_MODEL`, `FIXFLOW_EFFORT`, `PORT` as environment variables.
+
+## Live tickets on the online site
+
+With live tickets on, the Vercel site takes real requests and nobody has to run anything:
+
+1. A tenant submits a request on the site. The Vercel function `api/tickets.js` triages it at once with the code rules (safety net, technician, draft work order), so the tenant sees safety steps straight away, and files it as an issue in this repository labeled `fixflow-ticket`, `priority:…`, `category:…` and `status:…`.
+2. The site adds the `needs-ai` label. That starts the GitHub Action `.github/workflows/fixflow-triage.yml`, which runs FixFlow's triage with Claude (on a Claude subscription token, through Claude Code with every tool turned off) and writes the result back to the issue: new labels, the draft work order, and a comment. This takes about a minute. The code safety rules still apply, so Claude cannot lower a gas leak below P1.
+3. The manager signs in on the site with the manager passcode (**Manager sign-in** in the banner) and sees live tickets in the inbox next to the week's requests: approve, edit or reject the draft work order, then **Mark job done**, which closes the issue. Closing the issue on GitHub also marks the job done ("Close as not planned" marks it rejected).
+4. The tenant follows the request on **My requests** by entering their unit number. A reply that answers a follow-up question or reports a new hazard starts another Claude run.
+
+If Claude fails or the token is missing, the ticket keeps its code triage, gets the `ai-failed` label and a comment, and the run shows as failed on the Actions tab. Nothing is ever dispatched: work orders stay drafts until the manager approves them.
+
+### One-time setup (about 10 minutes)
+
+1. **Claude token for GitHub Actions.** On a computer with Claude Code, run `claude setup-token` and sign in with a Claude Pro or Max account. It prints a token that lasts one year. In this repository on GitHub go to **Settings → Secrets and variables → Actions → New repository secret**, name it `CLAUDE_CODE_OAUTH_TOKEN`, and paste the token. Optional: under the **Variables** tab add `FIXFLOW_MODEL` to pick another model.
+2. **GitHub token for the website.** Signed in as the account that owns this repository, go to **GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Repository access: **Only select repositories** → this repository. Permissions: **Issues: Read and write** (nothing else). Copy the token. Fine-grained tokens only reach repositories the creating account owns, so a collaborator's token will not work.
+3. **Vercel settings.** In the Vercel project go to **Settings → Environment Variables** and add:
+
+   | Name | Value |
+   |---|---|
+   | `FIXFLOW_GITHUB_TOKEN` | the token from step 2 |
+   | `FIXFLOW_REPO` | `Abercrombie35/mgt-633-fixflow-apartment` |
+   | `MANAGER_PASSCODE` | a passcode of your choice for the manager screens |
+   | `TICKETS_PER_HOUR`, `TICKETS_PER_VISITOR_PER_HOUR` | optional limits on new tickets (defaults 30 and 5) |
+
+   Then open **Deployments**, and on the latest deployment choose **⋯ → Redeploy** so the settings take effect.
+4. **Check it.** Open the site: the banner at the top should start with **Live demo.** and show **Manager sign-in**. Submit a request from the Tenant app, then look at the repository's **Issues** tab (a new issue) and **Actions** tab (a run of "FixFlow Claude triage"). About a minute later the tenant page shows Claude's triage.
+
+Notes:
+
+- Tokens live only in GitHub and Vercel settings, never in a file. To turn live tickets off, delete `FIXFLOW_GITHUB_TOKEN` in Vercel and redeploy.
+- The form is open to anyone, so it is rate-limited, and it tells tenants this is a class demo: the building is made up, nobody is dispatched, and they should not enter real personal information. Anyone who types a unit number can read that unit's live tickets.
+- Live tickets have no photo upload (the Claude token path reads text only).
+- Each ticket uses about a minute of GitHub Actions time (private repositories get a monthly allowance) and counts against the Claude subscription's usage limits.
 
 ## Run the test bench
 
@@ -66,23 +101,30 @@ Each run writes `results/runs/<run_id>.json` (everything, including the exact pr
 | `src/technicians.js` | Deterministic technician recommendation (skills, licenses, shifts, on-call, workload). |
 | `src/patterns.js` | Building-wide pattern detection (floor, wing, stack, repeat-unit clusters). |
 | `src/afterhours.js` | What happens outside office hours: phone the on-call tech and the manager, tell the tenant who is coming and the 24-hour number. |
-| `src/followup.js` | Tenant messages on existing requests (re-triage, record, or reopen on new hazards) and "job done". |
+| `src/followup.js` | Tenant messages on existing requests (re-triage, record, or reopen on new hazards), the manager's decision, and "job done". |
+| `src/history.js` | The unit's repair history written into each draft work order. |
+| `src/tickets.js` | Live tickets stored as GitHub issues: labels, the issue text, reading a ticket back, rate limits, the manager passcode check. |
+| `src/live.js` | The live-ticket API behind the Vercel function (tenant form, tenant replies, manager decisions, job done). |
 | `src/llm.js` | Model providers (Anthropic API, Claude Code CLI, rules) and token/cost accounting. |
 | `src/baseline.js` | The no-AI keyword classifier. |
 | `src/eval.js`, `eval/run_eval.js` | Test bench and scoring. |
 | `public/` | The web app (plain HTML/CSS/JS, no build step). |
-| `web/` | Build script for the browser-only online demo. |
-| `test/` | Unit tests (`npm test`): safety rules, disguised hazards, after-hours and follow-up handling. |
+| `web/` | Build script for the browser-only online demo, and its in-page API (which switches to live tickets when they are set up). |
+| `scripts/triage-issue.mjs` | Run by the GitHub Action: triages one live ticket with Claude and writes the result back to its issue. |
+| `test/` | Unit tests (`npm test`): safety rules, disguised hazards, after-hours and follow-up handling, one file per story, and live tickets (against a fake GitHub in `test/helpers/`). |
 | `labeling/` | Human labeling kit: label the cases blind in `label-cases.html`, then `python3 eval/agreement.py`. |
 | `data/` | Synthetic building data, the 120 test complaints (photos in `data/photos/`), the answer key, planted patterns, priority guidelines. See `data/README.md`. |
 | `docs/PRODUCT_PLAN.md` | Product plan: user, scope, flows, metrics, milestones, cost and launch plan. |
 | `docs/SPEC.md` | Build contract: data shapes and API. |
 | `docs/RESULTS.md` | Measured results from real runs (accuracy, tokens, cost). |
 | `results/` | Eval runs and the app's saved state (safe to delete). |
+| `../api/tickets.js` | (Repository root) The Vercel function for live tickets. |
+| `../.github/workflows/fixflow-triage.yml` | (Repository root) The GitHub Action that triages live tickets with Claude. |
 
 ## Safety and privacy
 
 - No real tenant data: every name, unit and complaint is invented.
+- Live tickets on the online site are typed by visitors and stored as issues in this private repository; the form asks them not to enter real personal information.
 - No API keys in any file. Never commit or submit a key.
 - The app never dispatches anyone: every work order is a draft until the manager approves it.
 - This is a class prototype, not a substitute for 911 or a 24/7 emergency line.

@@ -2,6 +2,7 @@
 // "job done" / "mark as read" actions. Shared by server.js and the browser demo.
 import { triageRequest } from './triage.js';
 import { safetyScan } from './rules.js';
+import { loadData } from './data.js';
 
 /**
  * A tenant message on an existing request.
@@ -67,4 +68,35 @@ export function completeRequest(r, { note, now }) {
 export function markRead(r) {
   r.new_tenant_message_after_decision = false;
   r.unread_messages = 0;
+}
+
+/**
+ * Manager approves or rejects the draft work order (with optional edits). Shared by the server, the
+ * browser demo and the live tickets function. Returns null, or { code, error } to send back.
+ * Nothing is dispatched before this: work orders stay drafts until the manager approves.
+ */
+export function applyDecision(r, body = {}, now) {
+  const fail = (code, error) => ({ code, error });
+  if (!['approve', 'reject'].includes(body.action)) return fail(400, 'action must be approve or reject');
+  if (!r.work_order) return fail(400, 'This request has no work order yet (waiting on tenant info).');
+  if (r.decision) return fail(409, `Already ${r.decision.action === 'approve' ? 'approved' : 'rejected'}.`);
+  if (body.action === 'reject' && r.triage?.priority === 'P1' && !String(body.note || '').trim()) return fail(400, 'Rejecting an emergency needs a note explaining why.');
+  const edits = body.work_order || {};
+  if (edits.priority !== undefined && !['P1', 'P2', 'P3', 'P4'].includes(edits.priority)) return fail(400, 'Priority must be P1–P4.');
+  if (edits.due_by !== undefined && Number.isNaN(Date.parse(edits.due_by))) return fail(400, 'due_by must be a date and time.');
+  const techId = body.technician_id || edits.technician_id;
+  if (techId) {
+    const t = loadData().techIndex[techId];
+    if (!t) return fail(400, 'Unknown technician');
+    const cat = r.work_order.category;
+    if (!(t.primary_skills || []).includes(cat) && !(t.secondary_skills || []).includes(cat)) return fail(400, `${t.name} is not qualified for ${cat} work.`);
+  }
+  r.work_order = { ...r.work_order };
+  for (const k of ['title', 'description', 'priority', 'due_by', 'access_notes']) if (edits[k] !== undefined) r.work_order[k] = String(edits[k]).slice(0, 4000);
+  if (techId) r.work_order.technician_id = techId;
+  r.work_order.status = body.action === 'approve' ? 'approved' : 'rejected';
+  r.status = body.action === 'approve' ? 'approved' : 'rejected';
+  r.decision = { action: body.action, note: String(body.note || ''), at: now, by: 'manager', edited: Object.keys(edits).length > 0 || Boolean(techId) };
+  if (body.note) r.conversation = [...(r.conversation || []), { role: 'manager', text: String(body.note), at: now }];
+  return null;
 }
