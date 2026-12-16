@@ -8,9 +8,9 @@ As a property manager, I want every request to get a category and a priority tie
 
 ## Acceptance criteria
 
-- [ ] Every request gets one category from the taxonomy and one priority: Emergency, Urgent, Routine or Low.
-- [ ] The reason for the priority cites the guideline it relies on.
-- [ ] Category and priority match the answer key on the test bench.
+- [x] Every request gets one category from the taxonomy and one priority: Emergency, Urgent, Routine or Low.
+- [x] The reason for the priority cites the guideline it relies on.
+- [x] Category and priority match the answer key on the test bench.
 
 ## Source
 

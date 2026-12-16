@@ -8,10 +8,10 @@ As a property manager, I want the app to recommend an available technician with 
 
 ## Acceptance criteria
 
-- [ ] The recommendation is made by code, not by the AI.
-- [ ] Code checks skills, licenses, shifts, on-call days and current workload.
-- [ ] No technician is double-booked.
-- [ ] When two technicians are equally valid, the answer key accepts either.
+- [x] The recommendation is made by code, not by the AI.
+- [x] Code checks skills, licenses, shifts, on-call days and current workload.
+- [ ] No technician is double-booked. *(Partly: approved jobs count against a technician's workload, but the app has no time-slot calendar.)*
+- [x] When two technicians are equally valid, the answer key accepts either.
 
 ## Source
 

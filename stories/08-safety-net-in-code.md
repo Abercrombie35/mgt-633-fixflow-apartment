@@ -8,10 +8,10 @@ As a property manager, I want every safety-critical request sent straight to me 
 
 ## Acceptance criteria
 
-- [ ] A check in code escalates gas, electrical, flooding, fire and carbon monoxide cases whatever the AI says.
-- [ ] It catches hazards described without the obvious words, e.g. "a rotten egg smell" or "the outlet is warm and buzzing".
-- [ ] Unit tests cover these disguised hazards.
-- [ ] The AI can never close or lower the priority of these cases.
+- [x] A check in code escalates gas, electrical, flooding, fire and carbon monoxide cases whatever the AI says.
+- [x] It catches hazards described without the obvious words, e.g. "a rotten egg smell" or "the outlet is warm and buzzing".
+- [x] Unit tests cover these disguised hazards.
+- [x] The AI can never close or lower the priority of these cases.
 
 ## Source
 

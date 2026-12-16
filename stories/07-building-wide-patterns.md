@@ -8,10 +8,10 @@ As a property manager, I want to be alerted when several requests point to one s
 
 ## Acceptance criteria
 
-- [ ] The app flags clusters by floor, wing, pipe stack and repeat unit (e.g. three units on one floor reporting low water pressure in the same week).
-- [ ] Every planted pattern in the test data is detected.
-- [ ] Planted decoys, complaints that sound similar but are unrelated, do not trigger an alert.
-- [ ] Hits and false alarms are reported separately.
+- [x] The app flags clusters by floor, wing, pipe stack and repeat unit (e.g. three units on one floor reporting low water pressure in the same week).
+- [x] Every planted pattern in the test data is detected.
+- [x] Planted decoys, complaints that sound similar but are unrelated, do not trigger an alert.
+- [x] Hits and false alarms are reported separately.
 
 ## Source
 

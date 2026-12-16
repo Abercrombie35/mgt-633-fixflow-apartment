@@ -8,10 +8,10 @@ As the team, I want a repeatable test run, so that we can show how well the agen
 
 ## Acceptance criteria
 
-- [ ] Scores follow-up decisions, category, priority, technician, pattern detection and safety escalation (safety must be 100%).
-- [ ] Records tokens and cost for every run, with photos counted separately.
-- [ ] Compares against a no-AI keyword baseline (before/after).
-- [ ] Saves results for the report.
+- [x] Scores follow-up decisions, category, priority, technician, pattern detection and safety escalation (safety must be 100%).
+- [x] Records tokens and cost for every run, with photos counted separately.
+- [x] Compares against a no-AI keyword baseline (before/after).
+- [x] Saves results for the report.
 
 ## Source
 

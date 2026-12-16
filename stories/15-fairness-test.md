@@ -8,9 +8,9 @@ As a tenant who writes in short, broken English or another language, I want the 
 
 ## Acceptance criteria
 
-- [ ] Groups of complaints state the same facts in fluent English, broken English and another language.
-- [ ] Priorities and follow-up behavior are compared within each group, and any gap is reported.
-- [ ] The report has a "beyond the user" section on who gains and who loses when software decides whose repair comes first.
+- [x] Groups of complaints state the same facts in fluent English, broken English and another language.
+- [x] Priorities and follow-up behavior are compared within each group, and any gap is reported.
+- [x] The report has a "beyond the user" section on who gains and who loses when software decides whose repair comes first.
 
 ## Source
 
