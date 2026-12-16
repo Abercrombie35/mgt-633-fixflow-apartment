@@ -7,6 +7,7 @@ FixFlow is an AI maintenance-triage app for a made-up apartment complex (MGT 633
 - The app lives in `fixflow/`. Run every npm command from there.
 - `README.md`, `package.json` and `server.js` at the repo root are copies of the files in `fixflow/`. Edit the `fixflow/` versions, and keep the two READMEs identical.
 - `vercel.json` (repo root) builds the online demo.
+- `stories/` holds the scrum story cards, one per PR. `stories/README.md` lists each story's points and status.
 
 ## Commands (from `fixflow/`, Node 18+)
 
