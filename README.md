@@ -45,6 +45,16 @@ Defaults: model `claude-opus-5-5`, effort `low`, prompt `v2`. You can also set `
 
 ## Live tickets on the online site
 
+### In short
+
+- **The website now takes real maintenance requests.** Before, the online site was a demo that sorted requests with simple keyword rules. Now every request a tenant submits is saved as a ticket in our private GitHub project, and Claude reviews each one automatically. Nobody has to run or watch anything.
+- **Tenants get help right away, and Claude reviews within about a minute.** When a request comes in, the tenant immediately sees any safety steps (for example, "leave the apartment and call the gas company"). About a minute later Claude reads the request and sets its category and priority (P1 emergency to P4 routine). It also suggests a technician and drafts a work order. Built-in safety rules can't be overridden, so a gas leak always stays top priority.
+- **Claude keeps working as the tenant replies.** If details are missing, Claude asks the tenant a follow-up question on the ticket. When the tenant answers, Claude reviews the ticket again with the new information. If a later reply mentions a new hazard, such as smoke, sparks or flooding, the ticket reopens as an emergency. Tenants follow their requests on "My requests" by entering their unit number.
+- **The manager signs in with a passcode.** On the website, the manager clicks **Manager sign-in** in the banner at the top and enters the team passcode (shared privately, never written in this repository). They then see the live tickets in the Requests inbox, marked "Live ticket". Urgent tickets and new tenant messages are flagged for the manager's attention.
+- **The manager makes every decision.** Claude only drafts the work order; nobody is sent out until the manager approves it. The manager can approve, edit or reject the draft, then click **Mark job done** when the repair is finished, which closes the ticket. The team can also see every ticket, with Claude's notes, in the project's GitHub Issues list. The form reminds visitors that this is a class demo and not to enter real personal information.
+
+### How it works
+
 With live tickets on, the Vercel site takes real requests and nobody has to run anything:
 
 1. A tenant submits a request on the site. The Vercel function `api/tickets.js` triages it at once with the code rules (safety net, technician, draft work order), so the tenant sees safety steps straight away, and files it as an issue in this repository labeled `fixflow-ticket`, `priority:…`, `category:…` and `status:…`.
