@@ -77,8 +77,19 @@ function stats() {
   };
 }
 
+// The provider that will really run: Claude Code on this machine may not be installed or logged in,
+// in which case the keyword rules handle intake instead of failing every request.
+function activeProvider(provider = state.settings.provider) {
+  return provider === 'claude-cli' && !CLI_OK ? 'rules' : provider;
+}
+
+// Settings for triage calls, with the unavailable provider swapped out.
+function liveSettings() {
+  return { ...state.settings, provider: activeProvider() };
+}
+
 function publicSettings() {
-  return { ...state.settings, api_key_present: apiKeyPresent(), cli_available: CLI_OK, providers: PROVIDERS };
+  return { ...state.settings, active_provider: activeProvider(), api_key_present: apiKeyPresent(), cli_available: CLI_OK, providers: PROVIDERS };
 }
 
 // Pick the latest finished eval run whose results can pre-fill the demo inbox.
@@ -157,7 +168,7 @@ async function api(req, res, url) {
     const { urls, images } = savePhotos(b.photos);
     const r = newRequest({ unit: b.unit, tenant_name: String(b.tenant_name || '').slice(0, 100), text, channel: b.channel || 'portal', submitted_at: SIM.now, photos: urls });
     r.last_activity = SIM.now;
-    await triageRequest(r, state.settings, { images, loadAdjust: techLoad() });
+    await triageRequest(r, liveSettings(), { images, loadAdjust: techLoad() });
     state.requests.unshift(r);
     save();
     return send(res, 200, r);
@@ -168,7 +179,7 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const text = String(b.text || '').trim().slice(0, 5000);
     if (!text) return send(res, 400, { error: 'Empty reply' });
-    await handleTenantMessage(r, text, { settings: state.settings, ctx: { loadAdjust: techLoad() }, now: SIM.now });
+    await handleTenantMessage(r, text, { settings: liveSettings(), ctx: { loadAdjust: techLoad() }, now: SIM.now });
     save();
     return send(res, 200, r);
   }
@@ -226,6 +237,7 @@ async function api(req, res, url) {
       effort: EFFORTS.includes(b.effort) ? b.effort : state.settings.effort,
       prompt_version: ['v1', 'v2'].includes(b.prompt_version) ? b.prompt_version : 'v2',
     };
+    if (settings.provider === 'claude-cli' && !CLI_OK) return send(res, 409, { error: 'Claude Code is not available on this machine. Choose another provider, or install and log in to Claude Code.' });
     const runId = `run-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${settings.provider}-${settings.prompt_version}`;
     activeRuns.set(runId, { status: 'running', done: 0 });
     runEval({ settings, caseIds: Array.isArray(b.case_ids) ? b.case_ids : null, runId, concurrency: settings.provider === 'rules' ? 1 : 4, onProgress: (run) => activeRuns.set(runId, { status: run.status, done: run.done, n: run.n }) })
