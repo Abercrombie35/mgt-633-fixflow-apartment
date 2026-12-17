@@ -7,11 +7,12 @@ import crypto from 'node:crypto';
 import { ROOT, SIM, loadData, unitInfo, unitHistory } from './src/data.js';
 import state, { load, save, newRequest } from './src/store.js';
 import { triageRequest } from './src/triage.js';
-import { handleTenantMessage, completeRequest, markRead } from './src/followup.js';
+import { handleTenantMessage, completeRequest, markRead, applyDecision } from './src/followup.js';
 import { detectPatterns } from './src/patterns.js';
 import { apiKeyPresent, cliAvailable } from './src/llm.js';
+import { replayAfterHours } from './src/afterhours.js';
+import { replayWorkOrderHistory } from './src/history.js';
 import { runEval, listRuns, getRun, getRunRaw } from './src/eval.js';
-import { voiceApi } from './src/voice.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC = path.join(ROOT, 'public');
@@ -93,9 +94,13 @@ function publicSettings() {
 
 // Pick the latest finished eval run whose results can pre-fill the demo inbox.
 function latestRunForDemo() {
-  const runs = listRuns().filter((r) => r.status === 'done');
+  const total = loadData().complaints.length;
+  // Only full runs over today's case set; a run named *-final wins.
+  const runs = listRuns().filter((r) => r.status === 'done' && r.n >= total)
+    .sort((a, b) => (/final$/.test(b.run_id) - /final$/.test(a.run_id)) || String(b.finished_at).localeCompare(String(a.finished_at)));
   const s = state.settings;
-  return runs.find((r) => r.provider === s.provider && r.model === s.model && r.prompt_version === (s.prompt_version || 'v2'))
+  return runs.find((r) => /final$/.test(r.run_id) && r.provider !== 'rules')
+    || runs.find((r) => r.provider === s.provider && r.model === s.model && r.prompt_version === (s.prompt_version || 'v2'))
     || runs.find((r) => r.provider !== 'rules' && r.prompt_version === 'v2')
     || runs[0] || null;
 }
@@ -111,7 +116,8 @@ async function loadWeek() {
     const req = newRequest({ unit: c.unit, tenant_name: c.tenant_name, text: c.text, channel: c.channel, submitted_at: c.submitted_at, photo_note: c.photo_note, photos: c.photo_file ? [`/data/${c.photo_file}`] : [], source_case_id: c.id });
     const cached = byCase[c.id];
     if (cached) {
-      const { id, ...rest } = cached;
+      // Recorded before two later code changes: reword the after-hours sentence, and list past repairs in the work order.
+      const { id, ...rest } = replayWorkOrderHistory(replayAfterHours(cached));
       Object.assign(req, rest, { id: req.id, source_case_id: c.id, demo_from_run: run.run_id });
       if (req.work_order) req.work_order.number = `WO-26-${req.id.replace(/\D/g, '')}`;
     } else {
@@ -129,8 +135,6 @@ async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
   const find = (id) => state.requests.find((r) => r.id === id);
-
-  if (p.startsWith('/api/voice/')) return voiceApi(req, res, url, { readBody, send, findRequest: find });
 
   if (m === 'GET' && p === '/api/state') {
     const d = loadData();
@@ -198,28 +202,8 @@ async function api(req, res, url) {
   if (m === 'POST' && (mm = /^\/api\/requests\/([\w-]+)\/decision$/.exec(p))) {
     const r = find(mm[1]);
     if (!r) return send(res, 404, { error: 'Not found' });
-    const b = await readBody(req);
-    if (!['approve', 'reject'].includes(b.action)) return send(res, 400, { error: 'action must be approve or reject' });
-    if (!r.work_order) return send(res, 400, { error: 'This request has no work order yet (waiting on tenant info).' });
-    if (r.decision) return send(res, 409, { error: `Already ${r.decision.action === 'approve' ? 'approved' : 'rejected'}.` });
-    if (b.action === 'reject' && r.triage?.priority === 'P1' && !String(b.note || '').trim()) return send(res, 400, { error: 'Rejecting an emergency needs a note explaining why.' });
-    const edits = b.work_order || {};
-    if (edits.priority !== undefined && !['P1', 'P2', 'P3', 'P4'].includes(edits.priority)) return send(res, 400, { error: 'Priority must be P1–P4.' });
-    if (edits.due_by !== undefined && Number.isNaN(Date.parse(edits.due_by))) return send(res, 400, { error: 'due_by must be a date and time.' });
-    const techId = b.technician_id || edits.technician_id;
-    if (techId) {
-      const t = loadData().techIndex[techId];
-      if (!t) return send(res, 400, { error: 'Unknown technician' });
-      const cat = r.work_order.category;
-      const skilled = (t.primary_skills || []).includes(cat) || (t.secondary_skills || []).includes(cat);
-      if (!skilled) return send(res, 400, { error: `${t.name} is not qualified for ${cat} work.` });
-    }
-    for (const k of ['title', 'description', 'priority', 'due_by', 'access_notes']) if (edits[k] !== undefined) r.work_order[k] = String(edits[k]).slice(0, 4000);
-    if (techId) r.work_order.technician_id = techId;
-    r.work_order.status = b.action === 'approve' ? 'approved' : 'rejected';
-    r.status = b.action === 'approve' ? 'approved' : 'rejected';
-    r.decision = { action: b.action, note: String(b.note || ''), at: SIM.now, by: 'manager', edited: Object.keys(edits).length > 0 || Boolean(techId) };
-    if (b.note) r.conversation.push({ role: 'manager', text: String(b.note), at: SIM.now });
+    const err = applyDecision(r, await readBody(req), SIM.now);
+    if (err) return send(res, err.code, { error: err.error });
     save();
     return send(res, 200, r);
   }

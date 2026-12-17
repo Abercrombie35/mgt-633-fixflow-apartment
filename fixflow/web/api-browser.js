@@ -6,18 +6,15 @@ import { SIM, loadData, unitInfo, unitHistory } from './data-browser.js';
 import { triageRequest } from '../src/triage.js';
 import { detectPatterns } from '../src/patterns.js';
 import { getSample } from './llm-browser.js';
-import { handleTenantMessage, completeRequest, markRead } from '../src/followup.js';
-import { validatePhotoUploads } from '../src/photos.js';
+import { handleTenantMessage, completeRequest, markRead, applyDecision } from '../src/followup.js';
 
 const STORE_KEY = 'fixflow-demo-v1';
 const PROVIDERS = ['claude-page', 'rules'];
 let ready;
-const pendingReplies = new Set();
-let pendingIntakes = 0;
 const state = { seq: 2000, requests: [], settings: { provider: 'claude-page', model: 'Claude (your account)', effort: 'low', prompt_version: 'v2' } };
 
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ seq: state.seq, requests: state.requests.filter((r) => !r.recorded), decided: decidedMap(), settings: state.settings, showWeek: state.showWeek })); } catch { /* storage is optional */ }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ seq: state.seq, requests: state.requests.filter((r) => !r.recorded), decided: decidedMap(), settings: state.settings })); } catch { /* storage is optional */ }
 }
 function decidedMap() {
   const m = {};
@@ -33,8 +30,6 @@ function restore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (s) {
-      state.showWeek = s.showWeek !== false;
-      if (!state.showWeek) state.requests = [];
       state.seq = s.seq || state.seq;
       state.settings = { ...state.settings, ...(s.settings || {}) };
       for (const r of state.requests) if (s.decided?.[r.id]) Object.assign(r, s.decided[r.id]);
@@ -43,30 +38,110 @@ function restore() {
   } catch { /* ignore */ }
 }
 
-function techLoad() {
+function techLoad(list = state.requests) {
   const load = {};
-  for (const r of state.requests) if (r.work_order?.status === 'approved' && r.work_order.technician_id) load[r.work_order.technician_id] = (load[r.work_order.technician_id] || 0) + 1;
+  for (const r of list) if (r.work_order?.status === 'approved' && r.work_order.technician_id) load[r.work_order.technician_id] = (load[r.work_order.technician_id] || 0) + 1;
   return load;
 }
 
-function stats() {
-  const open = state.requests.filter((r) => !['approved', 'rejected', 'completed'].includes(r.status));
+function stats(list = state.requests) {
+  const open = list.filter((r) => !['approved', 'rejected', 'completed'].includes(r.status));
   return {
-    total: state.requests.length, open: open.length,
+    total: list.length, open: open.length,
     emergencies: open.filter((r) => r.triage?.priority === 'P1').length,
     escalated: open.filter((r) => r.status === 'escalated').length,
     awaiting_approval: open.filter((r) => r.status === 'awaiting_approval').length,
     needs_info: open.filter((r) => r.status === 'needs_info').length,
-    patterns: detectPatterns(state.requests).length,
+    patterns: detectPatterns(list).length,
   };
 }
 
 let sampleOk = null;
 function publicSettings() {
-  return { ...state.settings, api_key_present: false, cli_available: false, claude_available: sampleOk, providers: PROVIDERS, demo: true };
+  return { ...state.settings, api_key_present: false, cli_available: false, claude_available: sampleOk, providers: PROVIDERS, demo: true, live: isLive(), live_manager: isLive() && Boolean(passcode()) };
 }
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+
+// ---- Live tickets ----
+// When the site's Vercel function (api/tickets.js) is set up, new tenant requests become live tickets
+// (GitHub issues, triaged by code at once and by Claude in a GitHub Action). Tenants reach their tickets
+// by unit number; the manager signs in with the manager passcode (kept for this browser tab only).
+// Without the function, everything below stays off and the page works as before.
+const PASS_KEY = 'fixflow-manager-passcode';
+let liveInfo = null;
+let liveReady = Promise.resolve(null);
+const liveSeen = new Map(); // id -> latest copy of a live ticket seen in this tab (for its unit)
+function passcode() { try { return sessionStorage.getItem(PASS_KEY) || ''; } catch { return ''; } }
+function setPasscode(v) { try { if (v) sessionStorage.setItem(PASS_KEY, v); else sessionStorage.removeItem(PASS_KEY); } catch { /* optional */ } }
+function rememberedUnit() { try { return localStorage.getItem('fixflow-tenant-unit') || ''; } catch { return ''; } }
+const isLive = () => Boolean(liveInfo?.live);
+const isLiveId = (id) => /^GH-\d+$/.test(String(id));
+
+async function liveCall(method, op, { query = {}, body } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (passcode()) headers['x-fixflow-manager'] = passcode();
+  const res = await window.__ff_origFetch(`/api/tickets?${new URLSearchParams({ op, ...query })}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new HttpError(res.status, data.error || `Live tickets: error ${res.status}`);
+  const keep = (r) => { if (r && isLiveId(r.id)) liveSeen.set(r.id, r); return r; };
+  return Array.isArray(data) ? data.map(keep) : keep(data);
+}
+
+// A manager action on a live ticket: ask for the passcode once if needed.
+async function managerCall(method, op, opts) {
+  try {
+    return await liveCall(method, op, opts);
+  } catch (e) {
+    if (e.code !== 401) throw e;
+    const entered = typeof window.prompt === 'function' ? window.prompt('Manager passcode for live tickets') : null;
+    if (!entered || !entered.trim()) throw new HttpError(401, 'The manager passcode is needed for live tickets.');
+    setPasscode(entered.trim());
+    try { return await liveCall(method, op, opts); } catch (e2) { if (e2.code === 401) setPasscode(''); throw e2; }
+  }
+}
+
+async function liveForManager() {
+  if (!isLive() || !passcode()) return [];
+  try { return await liveCall('GET', 'list'); } catch (e) { if (e.code === 401) setPasscode(''); return []; }
+}
+async function allRequests() { return [...(await liveForManager()), ...state.requests]; }
+
+async function liveRoute(method, path, body) {
+  let m;
+  if (method === 'POST' && path === '/api/requests') {
+    return liveCall('POST', 'create', { body: { unit: body.unit, tenant_name: body.tenant_name, text: body.text, channel: body.channel || 'portal' } });
+  }
+  if (!(m = /^\/api\/requests\/(GH-\d+)(?:\/(reply|decision|complete|read))?$/.exec(path))) return undefined;
+  const [, id, action] = m;
+  const unit = liveSeen.get(id)?.unit || rememberedUnit();
+  if (method === 'GET' && !action) return liveCall('GET', 'get', { query: unit ? { id, unit } : { id } });
+  if (method === 'POST' && action === 'reply') return liveCall('POST', 'reply', { body: { id, unit, text: body.text } });
+  if (method === 'POST' && action) return managerCall('POST', action, { body: { ...body, id } });
+  return undefined;
+}
+
+function showLiveBanner() {
+  if (typeof document === 'undefined') return;
+  const span = document.querySelector('.demo-banner span');
+  if (!span) return;
+  span.textContent = '';
+  const strong = document.createElement('strong');
+  strong.textContent = 'Live demo.';
+  span.append(strong, ' Requests you send from the Tenant app are saved as tickets: code answers at once with any safety steps, and Claude triages them in the cloud within about a minute. The week’s 120 requests and the Test bench are recorded results. Class project for a made-up building: in a real emergency, call 911. ');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'link small';
+  btn.textContent = passcode() ? 'Manager: signed in (sign out)' : 'Manager sign-in';
+  btn.addEventListener('click', async () => {
+    if (passcode()) { setPasscode(''); location.reload(); return; }
+    const entered = window.prompt('Manager passcode');
+    if (!entered || !entered.trim()) return;
+    setPasscode(entered.trim());
+    try { await liveCall('POST', 'login'); location.reload(); } catch (e) { setPasscode(''); window.alert(e.code === 401 ? 'That passcode is not right.' : e.message); }
+  });
+  span.append(btn);
+}
 
 function newRequest({ unit, tenant_name, text, channel = 'portal', photos = [] }) {
   state.seq += 1;
@@ -76,52 +151,46 @@ function newRequest({ unit, tenant_name, text, channel = 'portal', photos = [] }
 async function route(method, path, body) {
   const D = globalThis.__FF_DATA__;
   const find = (id) => { const r = state.requests.find((x) => x.id === id); if (r && method === 'POST') r.touched = true; return r; };
-  const checkPending = (r) => { if (pendingReplies.has(r.id)) throw new HttpError(409, 'This request is being updated. Try again in a moment.'); };
   let m;
-  if (method === 'GET' && path === '/api/state') return { building: { name: 'Maple Court Apartments', floors: 6, units_per_floor: 25, units: 150 }, now: SIM.now, week_start: SIM.weekStart, settings: publicSettings(), stats: stats() };
-  if (method === 'GET' && path === '/api/requests') return state.requests;
+  if (isLive()) {
+    const handled = await liveRoute(method, path, body);
+    if (handled !== undefined) return handled;
+  }
+  if (method === 'GET' && path === '/api/state') return { building: { name: 'Maple Court Apartments', floors: 6, units_per_floor: 25, units: 150 }, now: SIM.now, week_start: SIM.weekStart, settings: publicSettings(), stats: stats(await allRequests()) };
+  if (method === 'GET' && path === '/api/requests') return allRequests();
   if (method === 'GET' && path === '/api/taxonomy') return loadData().taxonomy;
-  if (method === 'GET' && path === '/api/technicians') { const extra = techLoad(); return loadData().technicians.map((t) => ({ ...t, open_jobs: (t.open_jobs || 0) + (extra[t.id] || 0) })); }
-  if (method === 'GET' && path === '/api/patterns') return detectPatterns(state.requests);
+  if (method === 'GET' && path === '/api/technicians') { const extra = techLoad(await allRequests()); return loadData().technicians.map((t) => ({ ...t, open_jobs: (t.open_jobs || 0) + (extra[t.id] || 0) })); }
+  if (method === 'GET' && path === '/api/patterns') return detectPatterns(await allRequests());
   if (method === 'GET' && (m = /^\/api\/units\/(\w+)$/.exec(path))) {
     const u = unitInfo(m[1]);
     if (!u) throw new HttpError(404, 'Unknown unit');
-    return { ...u, unit: u, history: unitHistory(m[1], 100), open_requests: state.requests.filter((r) => r.unit === u.unit) };
+    const liveMine = isLive() ? await liveCall('GET', 'unit', { query: { unit: u.unit } }).catch(() => []) : [];
+    return { ...u, unit: u, history: unitHistory(m[1], 100), open_requests: [...liveMine, ...state.requests.filter((r) => r.unit === u.unit)] };
   }
   if (method === 'GET' && (m = /^\/api\/requests\/([\w-]+)$/.exec(path))) { const r = find(m[1]); if (!r) throw new HttpError(404, 'Not found'); return r; }
   if (method === 'POST' && path === '/api/requests') {
-    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    const text = String(body.text || '').trim().slice(0, 5000);
     if (!text) throw new HttpError(400, 'Please describe the problem.');
-    if (text.length > 5000) throw new HttpError(400, 'Keep your request within 5,000 characters.');
     if (!unitInfo(body.unit)) throw new HttpError(400, 'Unknown unit number. Units are 101–125 through 601–625.');
-    const photos = validatePhotoUploads(body.photos).map((photo) => photo.url);
-    const r = newRequest({ unit: body.unit, tenant_name: typeof body.tenant_name === 'string' ? body.tenant_name.trim().slice(0, 100) : '', text, channel: typeof body.channel === 'string' ? body.channel : 'portal', photos });
-    pendingIntakes++;
-    try {
-      await triageRequest(r, providerSettings(), { images: photos, loadAdjust: techLoad() });
-      state.requests.unshift(r);
-      save();
-    } finally { pendingIntakes--; }
+    const photos = (Array.isArray(body.photos) ? body.photos : []).filter((p) => /^data:image\/(png|jpeg|gif|webp);base64,/.test(p)).slice(0, 3);
+    const r = newRequest({ unit: body.unit, tenant_name: String(body.tenant_name || '').slice(0, 100), text, channel: body.channel || 'portal', photos });
+    await triageRequest(r, providerSettings(), { images: photos, loadAdjust: techLoad() });
+    state.requests.unshift(r);
+    save();
     return r;
   }
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/reply$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
-    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    const text = String(body.text || '').trim().slice(0, 5000);
     if (!text) throw new HttpError(400, 'Empty reply');
-    if (text.length > 5000) throw new HttpError(400, 'Keep your reply within 5,000 characters.');
-    pendingReplies.add(r.id);
-    try {
-      await handleTenantMessage(r, text, { settings: providerSettings(), ctx: { loadAdjust: techLoad(), images: r.photos || [] }, now: SIM.now });
-      save();
-    } finally { pendingReplies.delete(r.id); }
+    await handleTenantMessage(r, text, { settings: providerSettings(), ctx: { loadAdjust: techLoad() }, now: SIM.now });
+    save();
     return r;
   }
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/complete$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
     const err = completeRequest(r, { note: String(body.note || '').trim().slice(0, 2000), now: SIM.now });
     if (err) throw new HttpError(409, err);
     save();
@@ -130,7 +199,6 @@ async function route(method, path, body) {
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/read$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
     markRead(r);
     save();
     return r;
@@ -138,44 +206,19 @@ async function route(method, path, body) {
   if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/decision$/.exec(path))) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
-    checkPending(r);
-    if (!['approve', 'reject'].includes(body.action)) throw new HttpError(400, 'action must be approve or reject');
-    if (!r.work_order) throw new HttpError(400, 'This request has no work order yet (waiting on tenant info).');
-    if (r.decision) throw new HttpError(409, `Already ${r.decision.action === 'approve' ? 'approved' : 'rejected'}.`);
-    if (body.action === 'reject' && r.triage?.priority === 'P1' && !String(body.note || '').trim()) throw new HttpError(400, 'Rejecting an emergency needs a note explaining why.');
-    const edits = body.work_order || {};
-    if (edits.priority !== undefined && !['P1', 'P2', 'P3', 'P4'].includes(edits.priority)) throw new HttpError(400, 'Priority must be P1–P4.');
-    if (edits.due_by !== undefined && Number.isNaN(Date.parse(edits.due_by))) throw new HttpError(400, 'due_by must be a date and time.');
-    const techId = body.technician_id || edits.technician_id;
-    if (techId) {
-      const index = loadData().techIndex;
-      const t = typeof techId === 'string' && Object.hasOwn(index, techId) && index[techId];
-      if (!t) throw new HttpError(400, 'Unknown technician');
-      const cat = r.work_order.category;
-      if (!(t.primary_skills || []).includes(cat) && !(t.secondary_skills || []).includes(cat)) throw new HttpError(400, `${t.name} is not qualified for ${cat} work.`);
-    }
-    r.work_order = { ...r.work_order };
-    for (const k of ['title', 'description', 'priority', 'due_by', 'access_notes']) if (edits[k] !== undefined) r.work_order[k] = String(edits[k]).slice(0, 4000);
-    if (techId) r.work_order.technician_id = techId;
-    r.work_order.status = body.action === 'approve' ? 'approved' : 'rejected';
-    r.status = body.action === 'approve' ? 'approved' : 'rejected';
-    r.decision = { action: body.action, note: String(body.note || ''), at: SIM.now, by: 'manager' };
-    if (body.note) r.conversation = [...r.conversation, { role: 'manager', text: String(body.note), at: SIM.now }];
+    const err = applyDecision(r, body, SIM.now);
+    if (err) throw new HttpError(err.code, err.error);
     save();
     return r;
   }
   if (method === 'POST' && path === '/api/demo/load-week') {
-    if (pendingIntakes || pendingReplies.size) throw new HttpError(409, 'Requests are being updated. Try again in a moment.');
     state.requests = [...state.requests.filter((r) => !r.recorded), ...freshWeek()];
-    state.showWeek = true;
     save();
-    return { loaded: D.week.length, source: 'Recorded evaluation' };
+    return { loaded: 50, source: 'opus55-low-v2-final (recorded)' };
   }
   if (method === 'POST' && path === '/api/demo/reset') {
-    if (pendingIntakes || pendingReplies.size) throw new HttpError(409, 'Requests are being updated. Try again in a moment.');
     state.requests = [];
-    state.showWeek = false;
-    save();
+    try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
     return { ok: true };
   }
   if (method === 'GET' && path === '/api/settings') return publicSettings();
@@ -205,6 +248,9 @@ export function install() {
     restore();
   })();
   getSample().then((s) => { sampleOk = Boolean(s); if (!s && state.settings.provider !== 'rules') state.settings.provider = 'rules'; });
+  liveReady = window.__ff_origFetch('/api/tickets?op=status')
+    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    .then((info) => { liveInfo = info && info.live ? info : null; if (liveInfo) showLiveBanner(); return liveInfo; });
   const orig = window.__ff_origFetch;
   window.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input.url;
@@ -213,10 +259,8 @@ export function install() {
     const path = url.startsWith('/api/') ? url.split('?')[0] : u.pathname;
     try {
       await ready;
-      let body;
-      try { body = init.body ? JSON.parse(init.body) : {}; }
-      catch { throw new HttpError(400, 'Expected a JSON object.'); }
-      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Expected a JSON object.');
+      await liveReady;
+      const body = init.body ? JSON.parse(init.body) : {};
       const data = await route((init.method || 'GET').toUpperCase(), path, body);
       return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch (e) {

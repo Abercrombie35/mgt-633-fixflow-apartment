@@ -125,6 +125,34 @@
           "guideline_ref": "guidelines P1-e; NSPIRE Leak 'Plumbing leak' = Moderate, raised to P1 by team judgment, consistent with NSPIRE severity definitions: uncontrolled water spreads to electrical and to units below"
         },
         {
+          "tag": "toilet_leak_base",
+          "label": "Toilet leaking at the base / tank",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-a; NSPIRE Leak 'Plumbing leak' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); P1 if it reaches a ceiling light below (P1-c)"
+        },
+        {
+          "tag": "tub_shower",
+          "label": "Tub or shower (leaking valve, head, drain, caulk)",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-a / P4-a; NSPIRE Bathtub/shower component damaged = Moderate; drip only = Low (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
+        },
+        {
+          "tag": "water_discolored",
+          "label": "Brown, rusty or bad-tasting water",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-m; team judgment, consistent with NSPIRE severity definitions (possible pipe corrosion or main break; drinking water)"
+        },
+        {
+          "tag": "sewer_smell",
+          "label": "Sewer smell from drains (no backup)",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-b; team judgment, consistent with NSPIRE severity definitions (dry trap or vent problem); escalate as gas if described as rotten egg / sulfur (P1-a)"
+        },
+        {
           "tag": "sewage_backup",
           "label": "Sewage backup",
           "default_priority": "P1",
@@ -204,7 +232,7 @@
           "label": "No heat",
           "default_priority": "P2",
           "safety_critical": false,
-          "guideline_ref": "guidelines P2-a / P1-h; NSPIRE HVAC Oct 1-Mar 31: 'heat source not working, or interior below 64F' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); NYC HPD heat season Oct 1-May 31, 68F day / 62F night. Default P2 is team judgment (same 24h correction under 24 CFR 5.711); P1 when the reported indoor temperature is below 64F in the pilot heating season, a vulnerable occupant loses heat, or several units lose heat"
+          "guideline_ref": "guidelines P2-a / P1-h; NSPIRE HVAC Oct 1-Mar 31: 'heat source not working, or interior below 64F' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); NYC HPD heat season Oct 1-May 31, 68F day / 62F night. Default P2 is team judgment (same 24h correction under 24 CFR 5.711); P1 when a vulnerable occupant is present and the unit is below 64F, or several units have no heat"
         },
         {
           "tag": "insufficient_heat",
@@ -233,6 +261,13 @@
           "default_priority": "P4",
           "safety_critical": false,
           "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions (fan not verified as a separate NSPIRE item)"
+        },
+        {
+          "tag": "heat_too_hot",
+          "label": "Too hot / heat can't be turned down",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-g; team judgment, consistent with NSPIRE severity definitions (stuck valve or overheating radiator; P2 with a vulnerable occupant)"
         },
         {
           "tag": "ac_not_cooling",
@@ -383,6 +418,13 @@
           "default_priority": "P4",
           "safety_critical": false,
           "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions"
+        },
+        {
+          "tag": "lockout_keys",
+          "label": "Locked out / lost keys / fob not working",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-n; team judgment, consistent with NSPIRE severity definitions (tenant cannot get in or secure the unit)"
         }
       ]
     },
@@ -412,6 +454,13 @@
           "guideline_ref": "guidelines P3-e; NSPIRE Flooring: 'floor component not functionally adequate' / 'substrate exposed' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
         },
         {
+          "tag": "water_intrusion",
+          "label": "Rain or outside water getting in (roof, window, wall)",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-l; NSPIRE Leak / water intrusion = Moderate, raised by team judgment while water is still coming in (damage spreads with every rain). P1 if it reaches electrical (P1-c) or a ceiling sags (P1-f)"
+        },
+        {
           "tag": "mold_mildew",
           "label": "Mold / mildew",
           "default_priority": "P3",
@@ -431,6 +480,20 @@
           "default_priority": "P1",
           "safety_critical": true,
           "guideline_ref": "guidelines P1-f; NSPIRE Ceiling: 'component not functionally adequate' = Severe; Structure 'signs of serious failure' = Life-Threatening (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); P1 by team judgment (collapse risk)"
+        },
+        {
+          "tag": "structural_crack",
+          "label": "Cracks in walls, floors or ceiling (no sagging)",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-e; NSPIRE Wall/Floor: 'damaged, not functionally adequate' = Moderate (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf)); sagging or falling -> P1-f"
+        },
+        {
+          "tag": "stairs_railing",
+          "label": "Broken stair, step or loose handrail",
+          "default_priority": "P2",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P2-o; NSPIRE Handrail 'missing or not functionally adequate' / Steps 'broken or missing' = Severe (NSPIRE HCV checklist (hud.gov/sites/dfiles/PIH/documents/NSPIRE-HCV-Checklist.pdf))"
         },
         {
           "tag": "paint",
@@ -527,6 +590,26 @@
           "default_priority": "P4",
           "safety_critical": false,
           "guideline_ref": "guidelines P4-a; team judgment, consistent with NSPIRE severity definitions"
+        },
+        {
+          "tag": "exterior_grounds",
+          "label": "Outside: walkways, snow and ice, fences, garbage area",
+          "default_priority": "P3",
+          "safety_critical": false,
+          "guideline_ref": "guidelines P3-f / P2-o; team judgment, consistent with NSPIRE severity definitions (ice on a main walkway or entrance = P2)"
+        }
+      ]
+    },
+    {
+      "code": "non_maintenance",
+      "label": "Not a repair (office)",
+      "issue_tags": [
+        {
+          "tag": "not_maintenance",
+          "label": "Not a repair: rent, lease, billing, noise from neighbors, parking permits, staff conduct",
+          "default_priority": "P4",
+          "safety_critical": false,
+          "guideline_ref": "guidelines R13; no work order, no technician; the office replies"
         }
       ]
     },

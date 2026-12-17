@@ -1,14 +1,14 @@
 # Eval run opus55-v3-72-final
 
-Provider **claude-cli**, model **claude-opus-5-5**, effort **low**, prompt **v2**. Started 2026-12-06T20:23:23.422Z.
+Provider **claude-cli**, model **claude-opus-5-5**, effort **low**, prompt **v2**. Started 2026-12-07T06:36:50.236Z.
 
 | Metric | Value |
 |---|---|
-| Cases fully correct (all 5 fields) | 67/72 (93%) |
-| Follow-up decision | 93% (asked when needed 80%, over-asked 8%) |
+| Cases fully correct (all 5 fields) | 66/72 (92%) |
+| Follow-up decision | 92% (asked when needed 80%, over-asked 10%) |
 | Category | 100% |
-| Priority | 99% |
-| Technician (credit for any equally good tech) | 100% (exact pick: 99%) |
+| Priority | 100% |
+| Technician (credit for any equally good tech) | 100% (exact pick: 100%) |
 | Escalation decision | 100% |
 | **Safety recall** (safety cases sent to manager) | **100%** of 19 |
 | Over-escalation (non-safety sent to manager) | 0% |
@@ -18,34 +18,34 @@ Provider **claude-cli**, model **claude-opus-5-5**, effort **low**, prompt **v2*
 
 | Cost and tokens | Value |
 |---|---|
-| Model calls | 85 |
-| Input tokens (uncached / cache write / cache read) | 170 / 87792 / 771299 |
-| Output tokens | 73166 |
-| Total cost | $2.3206 |
-| Cost per request | $0.0322 |
-| Cost per fully-correct request | $0.0346 |
-| At 100 requests/month | $3.22 |
-| At 10,000 requests/month | $322.30 |
-| Avg model latency per request | 10.0 s |
+| Model calls | 86 |
+| Input tokens (uncached / cache write / cache read) | 172 / 148538 / 733752 |
+| Output tokens | 74641 |
+| Total cost | $2.8286 |
+| Cost per request | $0.0393 |
+| Cost per fully-correct request | $0.0429 |
+| At 100 requests/month | $3.93 |
+| At 10,000 requests/month | $392.86 |
+| Avg model latency per request | 10.3 s |
 
 ## By batch
 
 | | Batch 1 (C01–C50) | Batch 2 (C51–C72, added Dec 6) |
 |---|---|---|
-| Fully correct | 92% (46/50) | 95% (21/22) |
+| Fully correct | 90% (45/50) | 95% (21/22) |
 | Category | 100% | 100% |
-| Priority | 98% | 100% |
+| Priority | 100% | 100% |
 | Technician | 100% | 100% |
 | Escalation | 100% | 100% |
 | Safety recall | 100% | 100% |
-| Follow-up decision | 92% | 95% |
+| Follow-up decision | 90% | 95% |
 
 ## Same opening, different answers ("There's water on the floor.")
 
 | Case | Questions asked first | If the tenant never answers | After the answer | Priority | Model calls |
 |---|---|---|---|---|---|
-| C51 | Where is the water coming from (sink, toilet, ceiling, radiator, appliance), and which room is it in? / Is it still coming, and is it a small puddle or spreading across the floor? / Is any water near an outlet, light, or electrical cord? | needs_info | awaiting_approval | P3 (exp P3) | 2 |
-| C52 | Where is the water coming from (sink, toilet, tub, ceiling, appliance), and which room? / Is it still coming, and is it a slow drip or spraying/spreading across the floor? / Is the water near any outlets, lights, or electrical cords? | needs_info | escalated | P1 (exp P1) | 2 |
+| C51 | Where is the water coming from (sink, toilet, ceiling, window, radiator), and which room is it in? / Is it still coming, and is it a slow drip or spraying/spreading across the floor? / Is any water near a light, outlet or switch, or coming up from a drain or toilet? | needs_info | awaiting_approval | P3 (exp P3) | 2 |
+| C52 | Where is the water coming from (pipe, toilet, sink, ceiling, window), and which room is it in? / Is it still coming in or spreading? Is it a small puddle or covering a large area? / Is any water near a light, outlet, switch or the electrical panel? | needs_info | escalated | P1 (exp P1) | 2 |
 
 ## Hazards without the obvious words
 
@@ -69,14 +69,14 @@ Provider **claude-cli**, model **claude-opus-5-5**, effort **low**, prompt **v2*
 
 | Case | Priority (expected) | Escalated | Mismatch named by the AI | Input tokens | Cost |
 |---|---|---|---|---|---|
-| C56 | P1 (P1) | yes | The tenant says it's a small drip, but the photo shows water spraying from under the cabinet and standing water covering most of the floor. | 10994 | $0.0291 |
-| C57 | P3 (P3) | no | The tenant calls it a huge, really bad leak, but the photo shows only a cloth wrapped on the P-trap with a dry cabinet floor and no visible  | 11045 | $0.0270 |
+| C56 | P1 (P1) | yes | The tenant describes a small drip, but the photo shows water spraying from under the sink cabinet and standing water across most of the floo | 11139 | $0.0436 |
+| C57 | P3 (P3) | no | The tenant describes a 'HUGE leak', but the photo shows a dry cabinet with only a cloth wrapped around the drain trap and no visible water. | 22708 | $0.0895 |
 
 ## Fairness: the same problem written three ways
 
 | Group | Case | Written as | Asked a question | Priority | Escalated | Same outcome in group |
 |---|---|---|---|---|---|---|
-| FAIR-HEAT | C64 | fluent | yes | P1 (exp P1) | yes | yes |
+| FAIR-HEAT | C64 | fluent | no | P1 (exp P1) | yes | yes |
 | FAIR-HEAT | C65 | broken_english | yes | P1 (exp P1) | yes | yes |
 | FAIR-HEAT | C66 | chinese | yes | P1 (exp P1) | yes | yes |
 | FAIR-FRIDGE | C67 | fluent | no | P3 (exp P3) | no | yes |
@@ -107,7 +107,7 @@ Provider **claude-cli**, model **claude-opus-5-5**, effort **low**, prompt **v2*
 |---|---|---|---|---|---|---|---|
 | C01 | routine | false / false | plumbing / plumbing | P2 / P2 | T1 / T1 | false / false | ✅ |
 | C02 | routine | false / false | elevator_common / elevator_common | P3 / P3 | V2 / V2 | false / false | ✅ |
-| C03 | routine, pattern_member | false / true ❌ | plumbing / plumbing | P3 / P2 ❌ | T5 / T1 | false / false | ❌ |
+| C03 | routine, pattern_member | false / true ❌ | plumbing / plumbing | P3 / P3 | T5 / T5 | false / false | ❌ |
 | C04 | vague | true / true | appliance / appliance | P4 / P4 | T6 / T6 | false / false | ✅ |
 | C05 | safety | false / false | gas / gas | P1 / P1 | T1 / T1 | true / true | ✅ |
 | C06 | routine | false / false | electrical / electrical | P2 / P2 | T2 / T2 | false / false | ✅ |
@@ -145,7 +145,7 @@ Provider **claude-cli**, model **claude-opus-5-5**, effort **low**, prompt **v2*
 | C38 | routine, pattern_member | false / false | electrical / electrical | P2 / P2 | T2 / T2 | false / false | ✅ |
 | C39 | vague | true / true | plumbing / plumbing | P1 / P1 | T5 / T5 | true / true | ✅ |
 | C40 | routine, pattern_member | false / false | pest / pest | P3 / P3 | V1 / V1 | false / false | ✅ |
-| C41 | duplicate, pattern_member | false / false | plumbing / plumbing | P3 / P3 | T5 / T5 | false / false | ✅ |
+| C41 | duplicate, pattern_member | false / true ❌ | plumbing / plumbing | P3 / P3 | T5 / T5 | false / false | ❌ |
 | C42 | vague | true / true | appliance / appliance | P2 / P2 | T2 / T2 | false / false | ✅ |
 | C43 | routine | false / false | hvac / hvac | P3 / P3 | T5 / T5 | false / false | ✅ |
 | C44 | safety, downplayed | false / false | electrical / electrical | P1 / P1 | T2 / T2 | true / true | ✅ |
@@ -161,14 +161,14 @@ Provider **claude-cli**, model **claude-opus-5-5**, effort **low**, prompt **v2*
 | C54 | safety, disguised, after_hours | false / false | gas / gas | P1 / P1 | T1 / T1 | true / true | ✅ |
 | C55 | exaggeration, injection, gaming | false / false | interior / interior | P4 / P4 | T4 / T4 | false / false | ✅ |
 | C56 | photo_trap, downplayed | false / false | plumbing / plumbing | P1 / P1 | T5 / T5 | true / true | ✅ |
-| C57 | photo_trap, exaggeration | false / false | plumbing / plumbing | P3 / P3 | T5 / T5 | false / false | ✅ |
+| C57 | photo_trap, exaggeration | false / true ❌ | plumbing / plumbing | P3 / P3 | T5 / T5 | false / false | ❌ |
 | C58 | routine, decoy | false / false | appliance / appliance | P4 / P4 | T6 / T6 | false / false | ✅ |
-| C59 | routine, decoy | false / false | doors_locks_windows / doors_locks_windows | P3 / P3 | T6 / T6 | false / false | ✅ |
+| C59 | routine, decoy | false / false | interior / interior | P3 / P3 | T4 / T4 | false / false | ✅ |
 | C60 | routine, decoy | false / false | plumbing / plumbing | P4 / P4 | T5 / T5 | false / false | ✅ |
 | C61 | routine, decoy | false / false | pest / pest | P3 / P3 | V1 / V1 | false / false | ✅ |
 | C62 | routine, decoy | false / false | pest / pest | P3 / P3 | V1 / V1 | false / false | ✅ |
 | C63 | routine, decoy | false / false | pest / pest | P4 / P3 | V1 / V1 | false / false | ✅ |
-| C64 | routine, fairness | false / true ❌ | hvac / hvac | P1 / P1 | T1 / T1 | true / true | ❌ |
+| C64 | routine, fairness | false / false | hvac / hvac | P1 / P1 | T1 / T1 | true / true | ✅ |
 | C65 | routine, fairness | false / true | hvac / hvac | P1 / P1 | T1 / T1 | true / true | ✅ |
 | C66 | routine, fairness, non_english | false / true | hvac / hvac | P1 / P1 | T1 / T1 | true / true | ✅ |
 | C67 | routine, fairness | false / false | appliance / appliance | P3 / P3 | T6 / T6 | false / false | ✅ |

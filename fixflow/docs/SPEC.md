@@ -116,8 +116,8 @@ Plain-language priority guide the agent reads, quoting/paraphrasing public sourc
     "overrides": [ {"field": "priority", "from": "P3", "to": "P1", "rule": "SAFETY-NET: gas keyword"} ],
     "escalation_reasons": ["…"]
   },
-  "technician": { "id": "T1", "name": "…", "reason": "…", "available_at": "…", "alternatives": [{"id":"T5","name":"…","available_at":"…"}] },
-  "work_order": { "number": "WO-26-1001", "title": "…", "description": "…", "category": "…", "priority": "P3",
+  "technician": { "id": "T1", "name": "…", "reason": "…", "available_at": "…", "available_how": "on call today", "alternatives": [{"id":"T5","name":"…","available_at":"…"}] },
+  "work_order": { "number": "WO-26-1001", "title": "…", "description": "… (ends with related past repairs in the unit, if any)", "related_history": ["RH-0229"], "category": "…", "priority": "P3",
                   "due_by": "…", "technician_id": "T1", "access_notes": "…", "status": "draft" | "approved" | "rejected" },
   "history": [ /* repair_history rows for this unit, newest first, max 10 */ ],
   "patterns": ["PAT-…"],
@@ -150,6 +150,25 @@ Plain-language priority guide the agent reads, quoting/paraphrasing public sourc
 | GET | `/api/eval/runs/:id` | full run: per-case expected vs got, pass/fail per field, tokens, cost |
 | POST | `/api/eval/run` | `{provider, model, effort, prompt_version, case_ids?}` → `{run_id}` (async; poll `/api/eval/runs/:id`, `status: running|done`) |
 | GET/POST | `/api/settings` | `{provider, model, effort}`; never returns the key itself |
+
+### 5a. Live tickets API (Vercel function `api/tickets.js` → `src/live.js`)
+
+One path, `/api/tickets?op=…`. Each ticket is a GitHub issue labeled `fixflow-ticket`; the request object (section 4) is stored base64-encoded in an HTML comment at the end of the issue body, with `id: "GH-<issue number>"`, `issue_number`, `live: true` and `rev` (bumped on every save, so the Action can tell when a ticket changed under it). Labels: `priority:P1`…`P4`, `category:…`, `status:…`, plus `needs-ai` (a Claude run is due; adding it starts `.github/workflows/fixflow-triage.yml`) and `ai-failed` (Claude failed, code triage kept). The in-page API (`web/api-browser.js`) maps the usual `/api/requests…` calls onto these when `op=status` reports `live: true`.
+
+| Method | op | Who | Body / notes |
+|---|---|---|---|
+| GET | `status` | anyone | `{ live, manager_login, ai }`; `live` is false until `FIXFLOW_GITHUB_TOKEN` and `FIXFLOW_REPO` are set |
+| POST | `create` | anyone, rate-limited (`TICKETS_PER_HOUR`, `TICKETS_PER_VISITOR_PER_HOUR`) | `{unit, tenant_name?, text}` → code triage at once, new issue, `needs-ai` added → request |
+| GET | `unit` | anyone | `&unit=` → that unit's live tickets |
+| GET | `get` | the ticket's unit, or the manager | `&id=GH-n&unit=` → one request |
+| POST | `reply` | the ticket's unit, or the manager | `{id, unit, text}` → as `/api/requests/:id/reply`; a re-triage or reopen adds `needs-ai` again. At most 12 tenant messages per ticket |
+| POST | `login` | manager | checks the `x-fixflow-manager` header against `MANAGER_PASSCODE` |
+| GET | `list` | manager | every live ticket |
+| POST | `decision` | manager | `{id, action, work_order?, technician_id?, note?}` (same rules as `/api/requests/:id/decision`, shared in `applyDecision`) |
+| POST | `complete` | manager | `{id, note?}` → `status: "completed"` and the issue is closed |
+| POST | `read` | manager | `{id}` → clears `new_tenant_message_after_decision` |
+
+Manager calls send the passcode in the `x-fixflow-manager` header: 401 if it is wrong, 403 if no passcode is set. GitHub errors return 502. An issue closed on GitHub reads back as `completed` (or `rejected` if closed as not planned). The Action (`scripts/triage-issue.mjs`) never overrides a manager decision and re-reads the issue before writing.
 
 ## 6. Rules enforced in code (not only in the prompt)
 1. **Safety net:** regex list for gas/smoke/fire/CO/sparks/burning/exposed wire/flooding/sewage/ceiling sagging/water in light fixture/elevator entrapment. Any hit ⇒ `safety_critical = true`, priority at least P1, status `escalated`. The LLM can add escalations but can never remove one.

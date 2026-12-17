@@ -61,6 +61,7 @@ function skillLevel(tech, category) {
  */
 export function recommendTechnician({ category, issue_tag, priority, submitted_at }, loadAdjust = {}) {
   const { technicians } = loadData();
+  if (category === 'non_maintenance') return null; // the office answers; no technician
   const needVendor = VENDOR_TAGS[issue_tag];
   let pool = technicians.filter((t) => {
     if (needVendor) return t.type === 'vendor' && (t.primary_skills || []).includes('elevator_common');
@@ -109,6 +110,7 @@ export function recommendTechnician({ category, issue_tag, priority, submitted_a
     type: best.tech.type,
     phone: best.tech.phone,
     available_at: best.avail.at,
+    available_how: best.avail.how,
     reason: `${urgent ? 'Urgent: earliest available qualified tech' : 'Routine: best-matched tech with lightest load'} — ${why.join('; ')}`,
     equally_good: equallyGood.includes(best.tech.id) ? equallyGood : [best.tech.id, ...equallyGood],
     alternatives: ranked.slice(1, 4).map((r) => ({ id: r.tech.id, name: r.tech.name, available_at: r.avail.at, how: r.avail.how, open_jobs: r.load })),

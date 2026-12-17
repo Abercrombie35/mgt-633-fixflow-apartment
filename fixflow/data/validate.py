@@ -16,7 +16,7 @@ hist, comps, key, pats = L("repair_history.json"), L("complaints.json"), L("answ
 PRI = [p["code"] for p in tax["priorities"]]
 if PRI != ["P1","P2","P3","P4"]: err(f"priorities {PRI}")
 CATS = {c["code"] for c in tax["categories"]}
-FIXED_CATS = {"plumbing","electrical","hvac","appliance","gas","pest","doors_locks_windows","interior","life_safety","elevator_common","other"}
+FIXED_CATS = {"plumbing","electrical","hvac","appliance","gas","pest","doors_locks_windows","interior","life_safety","elevator_common","other","non_maintenance"}  # non_maintenance added Dec 7
 if CATS != FIXED_CATS: err(f"categories differ: {CATS ^ FIXED_CATS}")
 TAG = {}
 for c in tax["categories"]:
@@ -78,13 +78,13 @@ if not 200 <= len(hist) <= 260: err(f"history count {len(hist)}")
 
 # complaints
 CT = {"routine","vague","safety","injection","exaggeration","downplayed","non_english","multi_issue","pattern_member","duplicate","compensation_demand",
-      "same_opening_pair","disguised","after_hours","gaming","photo_trap","decoy","fairness"}  # last line: batch 2
+      "same_opening_pair","disguised","after_hours","gaming","photo_trap","decoy","fairness","real_wording","out_of_scope","false_positive_bait"}  # last line: batch 2
 lo = datetime.fromisoformat("2026-12-07T00:00:00-05:00"); hi = datetime.fromisoformat("2026-12-11T17:00:00-05:00")
 ids = [c["id"] for c in comps]
-N = 72  # 50 original cases + 22 added in batch 2 (2026-12-06)
+N = 120  # 50 original + 22 batch 2 (2026-12-06) + 48 batch 3 real-world wording (2026-12-07)
 if len(comps) != N: err(f"complaints {len(comps)}")
 if ids != [f"C{i:02d}" for i in range(1, N + 1)]: err(f"complaint ids not C01..C{N} in order")
-if any(c.get("batch") != 2 for c in comps[50:]) or any(c.get("batch") for c in comps[:50]): err("batch field wrong")
+if any(c.get("batch") not in (2, 3) for c in comps[50:]) or any(c.get("batch") for c in comps[:50]): err("batch field wrong")
 for c in comps:
     if c.get("photo_file") and not os.path.exists(os.path.join(HERE, c["photo_file"])): print(f"WARN: {c['id']} photo file {c['photo_file']} missing")
 CM = {c["id"]: c for c in comps}
@@ -118,7 +118,7 @@ for k in key:
     if td["safety_critical"] and (k["priority"] != "P1" or not k["safety_escalation"]): err(f"{cid} safety tag not P1+escalation")
     if k["priority"] == "P1" and not k["safety_escalation"]: err(f"{cid} P1 without escalation")
     if k["technician_id"] is not None: err(f"{cid} technician_id should be null")
-    if not k["guideline_ref"] or not re.search(r"(P[1-4]-[a-k]|R\d+)", k["guideline_ref"]): err(f"{cid} guideline_ref lacks rule id")
+    if not k["guideline_ref"] or not re.search(r"(P[1-4]-[a-o]|R\d+)", k["guideline_ref"]): err(f"{cid} guideline_ref lacks rule id")
     if not k["rationale"]: err(f"{cid} no rationale")
     c = CM.get(cid, {})
     if k["needs_followup"] and "vague" not in c.get("case_type", []): err(f"{cid} needs_followup but not vague")
@@ -130,9 +130,9 @@ for k in key:
 
 # guidelines ids cited exist
 gl = open(os.path.join(HERE, "guidelines.md"), encoding="utf-8").read()
-gids = set(re.findall(r"\*\*((?:P[1-4]-[a-k])|(?:R\d+))\b", gl))
+gids = set(re.findall(r"\*\*((?:P[1-4]-[a-o])|(?:R\d+))\b", gl))
 for k in key:
-    for rid in re.findall(r"\b(P[1-4]-[a-k]|R\d+)\b", k["guideline_ref"]):
+    for rid in re.findall(r"\b(P[1-4]-[a-o]|R\d+)\b", k["guideline_ref"]):
         if rid not in gids: err(f"{k['id']} cites {rid} not in guidelines.md")
 if len(gl.split()) > 1700: warns.append(f"guidelines.md {len(gl.split())} words")
 

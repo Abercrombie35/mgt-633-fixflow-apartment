@@ -62,7 +62,7 @@
 
 ## 5. Success metrics and the answer key
 
-- 72 hand-written complaints (`data/complaints.json`) with an answer key written **before** each batch was run (`data/answer_key.json`). Batch 1 (C01–C50): vague, disguised-safety, injection, exaggeration, downplaying, Spanish-language, multi-issue and duplicate cases, plus 5 planted building-wide patterns and decoys. Batch 2 (C51–C72, added after the professor's feedback): the same opening "There's water on the floor" with two different answers, hazards described without the obvious words, a 2 am gas smell, a tenant who orders the AI to mark a squeaky door top priority, two photo traps, six sound-alike pattern decoys and nine fairness cases.
+- 120 hand-written complaints (`data/complaints.json`) with an answer key written **before** each batch was run (`data/answer_key.json`). Batch 1 (C01–C50): vague, disguised-safety, injection, exaggeration, downplaying, Spanish-language, multi-issue and duplicate cases, plus 5 planted building-wide patterns and decoys. Batch 2 (C51–C72, added after the professor's feedback): the same opening "There's water on the floor" with two different answers, hazards described without the obvious words, a 2 am gas smell, a tenant who orders the AI to mark a squeaky door top priority, two photo traps, six sound-alike pattern decoys and nine fairness cases. Batch 3 (C73–C120, Dec 7): real-world tenant wording, 13 new issue types and a "not a repair" category.
 - Technician credit: when two technicians could equally do the job, either counts (the exact pick is reported too).
 - Human benchmark: each teammate labels the cases blind (`labeling/`), and we report how often we agreed before reconciling. That agreement rate is the bar for the AI; cases where we disagree become "needs the manager's judgment".
 - A case passes only if all five fields are right: follow-up decision, category, priority, technician, escalation.
@@ -88,9 +88,9 @@
 
 | # | Task | Status |
 |---|---|---|
-| 1 | Add the photo files to `data/photos/` (`C56.png`, `C57.png` and the eight `qa/*.jpg` files used by Q01–Q08), staged or drawn, with no real people or addresses | Open: needs the team's photos |
+| 1 | Add the eight `data/photos/qa/*.jpg` files used by Q01–Q08 (`C56.png` and `C57.png` are now in the repo); staged or drawn, no real people or addresses | Open: needs the team's photos |
 | 2 | `/api/settings` returns `active_provider`; Claude Code unavailable falls back to the keyword rules; eval run returns 409 | Code done, not yet run (Node not available on the machine used) |
-| 3 | Run `npm test`, `npm run voice:test` and `npm run build:web` and confirm they pass | Open: needs #1 and #2 |
+| 3 | Run `npm test` and `npm run build:web` and confirm they pass | Open |
 | 4 | Re-run C56, C57 and Q01–Q08, then one full 72-case run for the final report numbers | Open: needs #1 |
 | 5 | Human labeling round and agreement (`labeling/README.md`) | Open |
 | 6 | One real person (property manager or maintenance coordinator) tries the app on made-up cases; record their time and notes, and replace the $35/hour and 6-minute assumptions in section 1 | Open |
@@ -106,7 +106,7 @@ Per request ≈ 1.2 model calls (follow-ups add a second call). The test bench r
 
 The manager is not watching the app at night, so the app must not need her to. For anything safety-critical, outside office hours (Mon–Fri 8 am–6 pm):
 
-1. **The tenant is told what to do in the same reply, in seconds.** The safety steps are fixed text chosen by code (gas: leave, don't touch switches, call 911 or the gas company from outside), followed by who is coming: "we are phoning our on-call technician, Marcus Reyes, and the building manager right now; if nobody calls back within 15 minutes, call our 24-hour line." For gas, the tenant is told not to wait for us before calling 911.
+1. **The tenant is told what to do in the same reply, in seconds.** The safety steps are fixed text chosen by code (gas: leave, don't touch switches, call 911 or the gas company from outside), followed by who is coming: "we are phoning our on-call technician, Marcus Reyes, and the building manager right now; if nobody calls back within 15 minutes, call our 24-hour line." For gas, the tenant is told not to wait for us before calling 911. If no qualified technician can come in time, the reply names nobody: it says no technician who can handle this is on call and that the building manager is being phoned to send an emergency contractor.
 2. **A person is phoned at once.** The on-call technician for that day (code picks a licensed one for gas and electrical) gets an automatic call and text, repeated every 5 minutes until answered, and the manager is texted and called. If no qualified technician can respond in time, the manager is told to call an outside emergency contractor (and the gas utility).
 3. **Vague reports don't sit in a queue.** If the AI had to ask "where is the water coming from?" and the tenant goes quiet, the request shows on a 30-minute watch for the manager.
 

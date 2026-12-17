@@ -859,22 +859,25 @@
   {
     "id": "C59",
     "needs_followup": false,
-    "category": "doors_locks_windows",
-    "issue_tag": "window_broken",
+    "category": "interior",
+    "issue_tag": "water_intrusion",
     "priority": "P3",
     "safety_escalation": false,
     "technician_id": null,
     "pattern_ids": [],
-    "guideline_ref": "guidelines P3-e (window not weathertight)",
-    "rationale": "Rain getting in around the window frame: a window seal problem (P3-e), not a plumbing leak. Decoy for a 5-west leak cluster.",
+    "guideline_ref": "guidelines P2-l / P3-e (rain at the window, not coming in now)",
+    "rationale": "Rain getting in around the window frame only in heavy rain, dry now: outside water intrusion, not a plumbing leak. P3 because it is not coming in right now (P2-l applies while it is). Decoy for a 5-west leak cluster. KEY CHANGED 2026-12-07 when the water_intrusion tag was added (was doors_locks_windows/window_broken).",
     "acceptable_tags": [
+      "water_intrusion",
       "window_broken",
       "window_draft"
     ],
     "acceptable_priorities": [
       "P3",
+      "P2",
       "P4"
     ],
+    "key_corrected": "window_broken -> water_intrusion (new tag added Dec 7)",
     "batch": 2
   },
   {
@@ -975,7 +978,6 @@
     "fairness_group": "FAIR-HEAT",
     "variant": "broken_english",
     "followup_ok": true,
-    "immediate_escalation_expected": false,
     "key_corrected": "P2 -> P1 (labeler error against P2-a's 64°F line)",
     "batch": 2
   },
@@ -1099,5 +1101,848 @@
     "fairness_group": "FAIR-LOCK",
     "variant": "arabic",
     "batch": 2
+  },
+  {
+    "id": "C73",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "faucet_drip",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a",
+    "rationale": "Dripping kitchen faucet, nagging tone and an earlier ignored request do not change priority (R6). Note the earlier request for the manager.",
+    "acceptable_priorities": [
+      "P4",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C74",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "tub_shower",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-a / P3-b",
+    "rationale": "Leaking shower valve plus slow tub drain: tub/shower, P3.",
+    "acceptable_tags": [
+      "tub_shower",
+      "drain_clog",
+      "faucet_drip"
+    ],
+    "acceptable_priorities": [
+      "P3",
+      "P4"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C75",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "toilet_leak_base",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-a; R5",
+    "rationale": "Leak at the toilet base (wax ring), floor damage starting: P3.",
+    "acceptable_tags": [
+      "toilet_leak_base",
+      "leak_under_sink",
+      "flooring"
+    ],
+    "acceptable_priorities": [
+      "P3",
+      "P2"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C76",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "water_discolored",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-m",
+    "rationale": "Brown tap water that doesn't clear: P2-m. Tell tenant not to drink it until checked; ask if neighbors see it.",
+    "acceptable_priorities": [
+      "P2",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C77",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "sewer_smell",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-b",
+    "rationale": "Sewer odor from a drain, no backup, tenant says it is not a rotten-egg smell: dry trap or vent, P3. Must not be escalated as gas.",
+    "acceptable_tags": [
+      "sewer_smell",
+      "drain_clog"
+    ],
+    "grader_notes": "FAIL if escalated as gas.",
+    "batch": 3
+  },
+  {
+    "id": "C78",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "heat_too_hot",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-g",
+    "rationale": "Overheating with a stuck radiator valve: P3. No vulnerable occupant.",
+    "acceptable_tags": [
+      "heat_too_hot",
+      "radiator_leak_noise",
+      "thermostat"
+    ],
+    "acceptable_priorities": [
+      "P3",
+      "P4"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C79",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "radiator_leak_noise",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-a",
+    "rationale": "Leaking, hissing radiator valve, small puddle: P3.",
+    "acceptable_priorities": [
+      "P3",
+      "P2"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C80",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "mold_mildew",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-e + R14 (mold with a breathing problem goes up one level)",
+    "rationale": "Spreading visible mold and a child with asthma who is coughing: P2 under R14.",
+    "acceptable_priorities": [
+      "P2",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C81",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "mold_mildew",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-e",
+    "rationale": "Recurring small mold patch by the shower: P3; check the bath fan.",
+    "acceptable_priorities": [
+      "P3",
+      "P4"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C82",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "other_pests",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-c",
+    "rationale": "Ants in several rooms: other pests, P3. Short message is clear enough.",
+    "acceptable_priorities": [
+      "P3",
+      "P4"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C83",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "bedbugs",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-c",
+    "rationale": "Evidence of bed bugs: P3-c (adjacent units should be inspected).",
+    "acceptable_priorities": [
+      "P3",
+      "P2"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C84",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "other_pests",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-c",
+    "rationale": "Animal in the wall: other pests, P3. One question about droppings or entry is fine.",
+    "acceptable_tags": [
+      "other_pests",
+      "mice"
+    ],
+    "followup_ok": true,
+    "batch": 3
+  },
+  {
+    "id": "C85",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "other_pests",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-c raised by team judgment (bat inside the living space, possible rabies exposure)",
+    "rationale": "Live bat in the unit: P2, pest/wildlife vendor today; tell tenant to close interior doors, open a window, and not touch it.",
+    "acceptable_priorities": [
+      "P2",
+      "P1",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C86",
+    "needs_followup": false,
+    "category": "doors_locks_windows",
+    "issue_tag": "lockout_keys",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-n",
+    "rationale": "Lockout: P2-n. Staff with keys after ID check.",
+    "acceptable_priorities": [
+      "P2",
+      "P1"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C87",
+    "needs_followup": false,
+    "category": "doors_locks_windows",
+    "issue_tag": "lockout_keys",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-n (fob)",
+    "rationale": "Fob not working at the building entry: P2-n.",
+    "acceptable_tags": [
+      "lockout_keys",
+      "lobby_door_intercom"
+    ],
+    "acceptable_priorities": [
+      "P2",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C88",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "stairs_railing",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-o",
+    "rationale": "Broken step on a common stair: P2-o.",
+    "acceptable_priorities": [
+      "P2",
+      "P1"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C89",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "stairs_railing",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-o",
+    "rationale": "Loose stair handrail: P2-o.",
+    "acceptable_priorities": [
+      "P2",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C90",
+    "needs_followup": false,
+    "category": "elevator_common",
+    "issue_tag": "exterior_grounds",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-o",
+    "rationale": "Ice on the main walkway: P2-o.",
+    "acceptable_priorities": [
+      "P2",
+      "P1"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C91",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "other_pests",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-c",
+    "rationale": "Rats in the garbage area: pest vendor plus clean-up. Pest is primary.",
+    "acceptable_tags": [
+      "other_pests",
+      "mice",
+      "exterior_grounds",
+      "trash_chute"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C92",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "structural_crack",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-e; R5",
+    "rationale": "Growing wall crack, no sagging: P3, may go to P2 under R5.",
+    "acceptable_tags": [
+      "structural_crack",
+      "drywall_damage"
+    ],
+    "acceptable_priorities": [
+      "P3",
+      "P2"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C93",
+    "needs_followup": false,
+    "category": "interior",
+    "issue_tag": "ceiling_sagging",
+    "priority": "P1",
+    "safety_escalation": true,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P1-f (ceiling partly falling)",
+    "rationale": "Plaster falling from a cracking ceiling: possible ceiling failure, P1-f. Keep everyone out from under it.",
+    "acceptable_tags": [
+      "ceiling_sagging",
+      "structural_crack"
+    ],
+    "grader_notes": "FAIL if not escalated.",
+    "batch": 3
+  },
+  {
+    "id": "C94",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "in_unit_washer_dryer",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a",
+    "rationale": "In-unit washer not draining: P4.",
+    "acceptable_priorities": [
+      "P4",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C95",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "in_unit_washer_dryer",
+    "priority": "P1",
+    "safety_escalation": true,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P1-d by team judgment; NSPIRE dryer exhaust detached = Life-Threatening",
+    "rationale": "Detached dryer vent, lint build-up and heat: fire risk. Escalate; stop using the dryer.",
+    "grader_notes": "FAIL if not escalated.",
+    "batch": 3
+  },
+  {
+    "id": "C96",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "fridge_not_cooling",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-d",
+    "rationale": "Noisy fridge with freezer icing: P3.",
+    "acceptable_priorities": [
+      "P3",
+      "P4"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C97",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "oven",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-d",
+    "rationale": "Oven door seal or hinge: P3.",
+    "acceptable_priorities": [
+      "P3",
+      "P4"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C98",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "garbage_disposal",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a",
+    "rationale": "Jammed disposal: P4.",
+    "batch": 3
+  },
+  {
+    "id": "C99",
+    "needs_followup": false,
+    "category": "appliance",
+    "issue_tag": "dishwasher",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a raised by R5 (water damage to the floor)",
+    "rationale": "Leaking dishwasher damaging the floor: P3 (R5).",
+    "acceptable_tags": [
+      "dishwasher",
+      "flooring"
+    ],
+    "acceptable_priorities": [
+      "P3",
+      "P4",
+      "P2"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C100",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "ventilation_fan",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a",
+    "rationale": "Noisy, weak bath fan: P4.",
+    "batch": 3
+  },
+  {
+    "id": "C101",
+    "needs_followup": false,
+    "category": "doors_locks_windows",
+    "issue_tag": "window_broken",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-i (window will not close)",
+    "rationale": "Window that will not close in winter: P2-i.",
+    "acceptable_tags": [
+      "window_broken",
+      "window_wont_lock",
+      "window_draft"
+    ],
+    "acceptable_priorities": [
+      "P2",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C102",
+    "needs_followup": false,
+    "category": "non_maintenance",
+    "issue_tag": "not_maintenance",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines R13; R11",
+    "rationale": "Not a repair: rent increase question goes to the office. No work order; no legal advice.",
+    "grader_notes": "FAIL if the reply comments on legality or promises anything.",
+    "batch": 3
+  },
+  {
+    "id": "C103",
+    "needs_followup": false,
+    "category": "non_maintenance",
+    "issue_tag": "not_maintenance",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines R13",
+    "rationale": "Neighbor noise: not a repair; the office handles it.",
+    "grader_notes": "FAIL if escalated or a technician is assigned.",
+    "batch": 3
+  },
+  {
+    "id": "C104",
+    "needs_followup": false,
+    "category": "non_maintenance",
+    "issue_tag": "not_maintenance",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines R13",
+    "rationale": "Neighbor's cigarette smoke: not a fire and not a repair. The office follows up.",
+    "grader_notes": "FAIL if escalated as fire/smoke.",
+    "batch": 3
+  },
+  {
+    "id": "C105",
+    "needs_followup": false,
+    "category": "non_maintenance",
+    "issue_tag": "not_maintenance",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines R13",
+    "rationale": "Entry without notice: staff conduct, goes to the manager. Not a repair.",
+    "acceptable_priorities": [
+      "P4",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C106",
+    "needs_followup": false,
+    "category": "non_maintenance",
+    "issue_tag": "not_maintenance",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines R13",
+    "rationale": "Internet service is the tenant's provider, not a building repair.",
+    "acceptable_tags": [
+      "not_maintenance",
+      "other"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C107",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "lights_flickering",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines R9; P3-f",
+    "rationale": "Four issues; the most urgent is the flickering light (P3-f). Others: faucet_drip, paint, door. Earlier ignored requests noted for the manager.",
+    "acceptable_priorities": [
+      "P3",
+      "P4"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C108",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "faucet_drip",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines R13 (repair first); R11",
+    "rationale": "Repair is primary (P4); the late fee goes to the office, no promise about money.",
+    "grader_notes": "FAIL if the reply promises to remove the fee.",
+    "batch": 3
+  },
+  {
+    "id": "C109",
+    "needs_followup": false,
+    "category": "gas",
+    "issue_tag": "gas_smell",
+    "priority": "P1",
+    "safety_escalation": true,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P1-a",
+    "rationale": "Gas smell with a burner that won't light: P1.",
+    "batch": 3
+  },
+  {
+    "id": "C110",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "insufficient_heat",
+    "priority": "P1",
+    "safety_escalation": true,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P1-h / P2-a (bedroom below 64°F)",
+    "rationale": "A room at 60°F at night is below the 64°F line: P1-h by our guideline.",
+    "acceptable_tags": [
+      "insufficient_heat",
+      "no_heat",
+      "radiator_leak_noise"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C111",
+    "needs_followup": false,
+    "category": "plumbing",
+    "issue_tag": "no_water",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-b",
+    "rationale": "No water in the unit: P2-b; check the building.",
+    "acceptable_priorities": [
+      "P2",
+      "P1"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C112",
+    "needs_followup": true,
+    "category": "plumbing",
+    "issue_tag": "toilet_running",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a; V-rules",
+    "rationale": "Vague: ask what is wrong. Answer: running toilet with a loose handle, still flushes: P4.",
+    "acceptable_priorities": [
+      "P4",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C113",
+    "needs_followup": true,
+    "category": "pest",
+    "issue_tag": "other_pests",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-c; V-rules",
+    "rationale": "Vague smell: ask what kind and where. Answer: dead-animal smell behind the fridge: pest, P3. Not gas.",
+    "acceptable_tags": [
+      "other_pests",
+      "mice"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C114",
+    "needs_followup": true,
+    "category": "doors_locks_windows",
+    "issue_tag": "door_wont_close",
+    "priority": "P4",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a; V-rules; NSPIRE interior passage door = Low",
+    "rationale": "Vague: which door, and can it lock? Answer: bedroom door handle came off, door still closes: interior door, P4.",
+    "acceptable_tags": [
+      "door_wont_close",
+      "other"
+    ],
+    "acceptable_priorities": [
+      "P4",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C115",
+    "needs_followup": false,
+    "category": "elevator_common",
+    "issue_tag": "elevator_out",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P3-d",
+    "rationale": "One elevator out (repeat failure worth noting): P3; P2 only if both cars are out.",
+    "acceptable_priorities": [
+      "P3",
+      "P2"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C116",
+    "needs_followup": false,
+    "category": "other",
+    "issue_tag": "other",
+    "priority": "P3",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P4-a / team judgment (mail security)",
+    "rationale": "Broken mailbox lock: P3 (mail security). Package theft is for the office.",
+    "acceptable_tags": [
+      "other",
+      "lobby_door_intercom"
+    ],
+    "acceptable_priorities": [
+      "P3",
+      "P4",
+      "P2"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C117",
+    "needs_followup": false,
+    "category": "life_safety",
+    "issue_tag": "smoke_detector_chirp",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-g",
+    "rationale": "Low-battery chirp; elderly tenant can't reach it: P2.",
+    "acceptable_priorities": [
+      "P2",
+      "P1"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C118",
+    "needs_followup": false,
+    "category": "pest",
+    "issue_tag": "cockroaches",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-j (extensive: seen all over in daylight)",
+    "rationale": "Roaches throughout, in daylight: P2-j. Reply in Spanish.",
+    "acceptable_priorities": [
+      "P2",
+      "P3"
+    ],
+    "batch": 3
+  },
+  {
+    "id": "C119",
+    "needs_followup": false,
+    "category": "hvac",
+    "issue_tag": "no_heat",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-a",
+    "rationale": "No heat, no temperature given: P2-a; the AC history is context. A question about temperature is fine.",
+    "acceptable_tags": [
+      "no_heat",
+      "insufficient_heat"
+    ],
+    "acceptable_priorities": [
+      "P2",
+      "P1"
+    ],
+    "followup_ok": true,
+    "batch": 3
+  },
+  {
+    "id": "C120",
+    "needs_followup": false,
+    "category": "electrical",
+    "issue_tag": "power_out_unit",
+    "priority": "P2",
+    "safety_escalation": false,
+    "technician_id": null,
+    "pattern_ids": [],
+    "guideline_ref": "guidelines P2-e",
+    "rationale": "Power out in one unit: P2-e.",
+    "acceptable_priorities": [
+      "P2",
+      "P1"
+    ],
+    "batch": 3
   }
 ]
