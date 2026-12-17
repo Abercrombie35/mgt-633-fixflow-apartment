@@ -84,6 +84,20 @@
 | Thu Dec 17 | Final review, individual reflections, contribution forms |
 | Fri Dec 18 | Submit |
 
+### Remaining work before submission (updated Dec 17)
+
+| # | Task | Status |
+|---|---|---|
+| 1 | Add the photo files to `data/photos/` (`C56.png`, `C57.png` and the eight `qa/*.jpg` files used by Q01–Q08), staged or drawn, with no real people or addresses | Open: needs the team's photos |
+| 2 | `/api/settings` returns `active_provider`; Claude Code unavailable falls back to the keyword rules; eval run returns 409 | Code done, not yet run (Node not available on the machine used) |
+| 3 | Run `npm test`, `npm run voice:test` and `npm run build:web` and confirm they pass | Open: needs #1 and #2 |
+| 4 | Re-run C56, C57 and Q01–Q08, then one full 72-case run for the final report numbers | Open: needs #1 |
+| 5 | Human labeling round and agreement (`labeling/README.md`) | Open |
+| 6 | One real person (property manager or maintenance coordinator) tries the app on made-up cases; record their time and notes, and replace the $35/hour and 6-minute assumptions in section 1 | Open |
+| 7 | Cost section for the report: per request, per correct answer, at 100 and 10,000 uses a month, against manager time today (include a cautious review-time case) | Numbers exist in `results/runs/opus55-v3-72-final.md`; the comparison with today's cost is still to write |
+| 8 | Update `RESULTS.md`, `SPEC.md` (50 → 72 cases) and keep both READMEs identical | Open |
+| 9 | Record the 5-minute video; every member runs the build once; contribution forms and reflections | Open |
+
 ## 7. Cost model (fill from real runs — see `results/runs/*.md`)
 
 Per request ≈ 1.2 model calls (follow-ups add a second call). The test bench reports real token counts and cost per request, cost per fully-correct request, and projections at 100 and 10,000 requests/month. Compare with ≈ $3.50/request of manager time today.

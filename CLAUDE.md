@@ -25,7 +25,7 @@ FixFlow is an AI maintenance-triage app for a made-up apartment complex (MGT 633
 ## Known gaps
 
 - `data/photos/` is missing from the repo. The photo cases (C56, C57 and the photo QA set) have no images, and 1 voice test fails because of it.
-- 1 more voice test expects `/api/settings` to return `active_provider`, which `server.js` does not yet do. It also needs the photos.
+- The `active_provider` setting and the Claude Code fallback are in `server.js`, but have not been run against `npm run voice:test` yet. That test also needs the photos.
 
 ## Rules
 
