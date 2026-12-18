@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { triageRequest } from '../src/triage.js';
-import { handleTenantMessage, completeRequest, markRead, SAFETY_LINE } from '../src/followup.js';
+import { handleTenantMessage, completeRequest, markRead, SAFETY_LINE, applyDecision } from '../src/followup.js';
 
 const settings = { provider: 'rules', model: 'keyword-rules', effort: 'low', prompt_version: 'v2' };
 const NOW = '2026-12-11T17:00:00-05:00';
@@ -89,4 +89,56 @@ test('a message the net does not flag still tells the tenant who to call (issue 
     assert.match(reply, /860-555-0199/);
     assert.doesNotMatch(reply, /reopen/, `${status}: the reply does not promise a reopen the manager cannot do (#24)`);
   }
+});
+
+// Issue #27: approving an emergency at a lower priority needs a note, like rejecting one.
+async function drafted(text) {
+  const r = { id: 'R-9101', unit: '122', tenant_name: 'Priya Nair', submitted_at: NOW, channel: 'portal', text, photos: [], conversation: [{ role: 'tenant', text, at: NOW }] };
+  await triageRequest(r, settings, {});
+  assert.ok(r.work_order, 'the request has a draft work order');
+  return r;
+}
+const GAS = 'Strong gas smell by the stove in the kitchen.';
+const ROUTINE_TEXT = 'The cabinet door under my sink came off its hinge.';
+
+test('lowering an emergency when approving needs a note (issue #27)', async () => {
+  const r = await drafted(GAS);
+  assert.equal(r.triage.priority, 'P1');
+  const err = applyDecision(r, { action: 'approve', work_order: { priority: 'P3' } }, NOW);
+  assert.equal(err.code, 400);
+  assert.match(err.error, /P1 to P3 needs a note/);
+  assert.equal(r.decision, undefined, 'nothing was decided');
+  assert.equal(r.work_order.priority, 'P1', 'the draft is unchanged');
+  assert.equal(applyDecision(r, { action: 'approve', work_order: { priority: 'P3' }, note: '   ' }, NOW).code, 400, 'a blank note does not count');
+});
+
+test('with a note the emergency can be lowered, and the change is recorded (issue #27)', async () => {
+  const r = await drafted(GAS);
+  assert.equal(applyDecision(r, { action: 'approve', work_order: { priority: 'P3' }, note: 'Gas company checked it: no leak, burner valve only.' }, NOW), null);
+  assert.equal(r.status, 'approved');
+  assert.equal(r.work_order.priority, 'P3');
+  assert.equal(r.triage.priority, 'P1', 'the triage keeps what the system decided');
+  assert.deepEqual(r.decision.priority_change, { from: 'P1', to: 'P3' });
+  assert.equal(r.conversation.at(-1).role, 'manager');
+});
+
+test('no note is needed when the priority is unchanged, raised, or a non-emergency is lowered (issue #27)', async () => {
+  const same = await drafted(GAS);
+  assert.equal(applyDecision(same, { action: 'approve', work_order: { priority: 'P1' } }, NOW), null, 'the page always sends the priority; unchanged is fine');
+  assert.equal(same.decision.priority_change, undefined);
+
+  const raised = await drafted(ROUTINE_TEXT);
+  const was = raised.triage.priority;
+  assert.equal(applyDecision(raised, { action: 'approve', work_order: { priority: 'P1' } }, NOW), null);
+  assert.deepEqual(raised.decision.priority_change, { from: was, to: 'P1' });
+
+  const routine = await drafted(ROUTINE_TEXT);
+  assert.notEqual(routine.triage.priority, 'P1');
+  assert.equal(applyDecision(routine, { action: 'approve', work_order: { priority: 'P4' } }, NOW), null);
+});
+
+test('a P1 draft is protected even if the triage says otherwise (issue #27)', async () => {
+  const r = await drafted(ROUTINE_TEXT);
+  r.work_order = { ...r.work_order, priority: 'P1' }; // e.g. an earlier edit raised the draft
+  assert.equal(applyDecision(r, { action: 'approve', work_order: { priority: 'P4' } }, NOW).code, 400);
 });

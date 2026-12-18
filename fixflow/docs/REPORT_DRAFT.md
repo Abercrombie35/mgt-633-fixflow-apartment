@@ -115,7 +115,7 @@ All figures are from real runs, counted by Claude Code from the actual text sent
 | | What it does |
 |---|---|
 | **Alone** | Reads the request, asks follow-up questions, assigns a category and priority, writes the tenant's reply in the tenant's language, drafts the work order, tells the tenant safety steps, flags building-wide patterns. |
-| **Needs a person** | Approving every work order, dispatching any technician, anything promising money or dates, rejecting an emergency (a note is required), any low-confidence or safety case. |
+| **Needs a person** | Approving every work order, dispatching any technician, anything promising money or dates, rejecting an emergency or approving it at a lower priority (a note is required for both), any low-confidence or safety case. |
 | **Never** | Dispatch anyone, promise money or dates, lower a safety-critical priority, or let tenant text change who is assigned. |
 
 **Rules in code versus rules in words.**

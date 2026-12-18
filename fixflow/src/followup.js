@@ -75,6 +75,8 @@ export function markRead(r) {
   r.unread_messages = 0;
 }
 
+const RANK = { P1: 1, P2: 2, P3: 3, P4: 4 };
+
 /**
  * Manager approves or rejects the draft work order (with optional edits). Shared by the server, the
  * browser demo and the live tickets function. Returns null, or { code, error } to send back.
@@ -88,6 +90,13 @@ export function applyDecision(r, body = {}, now) {
   if (body.action === 'reject' && r.triage?.priority === 'P1' && !String(body.note || '').trim()) return fail(400, 'Rejecting an emergency needs a note explaining why.');
   const edits = body.work_order || {};
   if (edits.priority !== undefined && !['P1', 'P2', 'P3', 'P4'].includes(edits.priority)) return fail(400, 'Priority must be P1–P4.');
+  // Lowering an emergency needs a reason, like rejecting one (issue #27). The page always sends the
+  // priority, so compare it with the more urgent of the triage and the draft, and ignore an unchanged one.
+  const before = [r.triage?.priority, r.work_order?.priority].filter((p) => RANK[p]).sort((a, b) => RANK[a] - RANK[b])[0] || null;
+  const changed = body.action === 'approve' && edits.priority !== undefined && before && edits.priority !== before;
+  const lowered = changed && RANK[edits.priority] > RANK[before];
+  const emergency = before === 'P1' || Boolean(r.triage?.safety_critical);
+  if (lowered && emergency && !String(body.note || '').trim()) return fail(400, `Lowering an emergency from ${before} to ${edits.priority} needs a note explaining why.`);
   if (edits.due_by !== undefined && Number.isNaN(Date.parse(edits.due_by))) return fail(400, 'due_by must be a date and time.');
   const techId = body.technician_id || edits.technician_id;
   if (techId) {
@@ -102,6 +111,8 @@ export function applyDecision(r, body = {}, now) {
   r.work_order.status = body.action === 'approve' ? 'approved' : 'rejected';
   r.status = body.action === 'approve' ? 'approved' : 'rejected';
   r.decision = { action: body.action, note: String(body.note || ''), at: now, by: 'manager', edited: Object.keys(edits).length > 0 || Boolean(techId) };
+  // The triage priority stays as the record of what the system decided; the manager's change sits next to it.
+  if (changed) r.decision.priority_change = { from: before, to: edits.priority };
   if (body.note) r.conversation = [...(r.conversation || []), { role: 'manager', text: String(body.note), at: now }];
   return null;
 }

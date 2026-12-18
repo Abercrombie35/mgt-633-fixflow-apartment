@@ -139,7 +139,7 @@ Plain-language priority guide the agent reads, quoting/paraphrasing public sourc
 | POST | `/api/requests/:id/reply` | `{text}` tenant message. Before a decision: re-triage. After a decision: recorded for the manager (`new_tenant_message_after_decision`), unless it contains hazard words, which reopens the request (old decision kept in `decision_history`) and escalates it. See `src/followup.js`. |
 | POST | `/api/requests/:id/complete` | `{note?}` manager marks an approved job done → `status: "completed"` |
 | POST | `/api/requests/:id/read` | manager has read the tenant's new message |
-| POST | `/api/requests/:id/decision` | `{action: "approve"|"reject", work_order?: {...edits}, technician_id?, note?}` |
+| POST | `/api/requests/:id/decision` | `{action: "approve"|"reject", work_order?: {...edits}, technician_id?, note?}`. A note is required to reject a P1, or to approve a P1 or safety-critical request at a lower priority (400 otherwise); a priority change is recorded as `decision.priority_change: {from, to}` |
 | GET | `/api/patterns` | `[ {id, type, scope, issue_tags, request_ids, history_ids, count, window_days, explanation, recommended_action, severity} ]` |
 | GET | `/api/technicians` | technicians with `open_jobs` updated by approvals |
 | GET | `/api/units/:unit` | unit + full history + all of this unit's requests (`open_requests`, used by the resident's My requests page) |
