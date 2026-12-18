@@ -102,7 +102,7 @@ All figures are from real runs of the test bench, using the token counts and cos
 | 100 requests a month | $3.08 |
 | 10,000 requests a month | $307.67 |
 | Average latency | 9.0 seconds |
-| A photo | about 1,200 extra input tokens. In the final run the two photo cases averaged about 25,000 input tokens and $0.07 per request, because Claude also asked a follow-up question on both (a second call). In the Dec 18 re-run it didn't, and each cost about $0.04. |
+| A photo | about 1,000 extra input tokens. In the final run the two photo cases averaged about 25,000 input tokens and $0.07 per request, because Claude also asked a follow-up question on both (a second call). In the Dec 18 re-run it didn't, and each cost about $0.04. |
 
 **Compared with today.** At the assumed $3.50 per request of manager time, 100 requests cost about $350 and 10,000 cost about $35,000. FixFlow does not remove the manager's work: she still reads and approves each draft. If review takes about one minute instead of six, the cost per request becomes about $0.61 ($0.58 of manager time plus $0.03 of model cost), which is a saving of about 83%. [TEAM: both the $35 an hour and the minutes are assumptions until the property-manager interview confirms or replaces them.]
 
