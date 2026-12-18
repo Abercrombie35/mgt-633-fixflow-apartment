@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { triageRequest } from '../src/triage.js';
-import { handleTenantMessage, completeRequest, markRead } from '../src/followup.js';
+import { handleTenantMessage, completeRequest, markRead, SAFETY_LINE } from '../src/followup.js';
 
 const settings = { provider: 'rules', model: 'keyword-rules', effort: 'low', prompt_version: 'v2' };
 const NOW = '2026-12-11T17:00:00-05:00';
@@ -55,4 +55,38 @@ test('only approved jobs can be marked done; a hazard after completion reopens',
   assert.equal(out.action, 'reopened');
   assert.equal(r.status, 'escalated');
   assert.equal(r.reopened.from_status, 'completed');
+});
+
+// Issue #23: these were recorded as routine ("Your repair is still booked") before the fix.
+const MISSED_BEFORE = [
+  "There's a hissing sound behind the oven and I keep getting a headache.",
+  'Water is dripping into the breaker box in the hallway closet.',
+  'The oven is smoking badly and the kitchen is filling up.',
+  "The heater smells like it's burning and there's a haze in the room.",
+  "My son is inside the elevator and the doors won't open.",
+];
+for (const text of MISSED_BEFORE) {
+  test(`a hazard after approval reopens the request (issue #23): "${text}"`, async () => {
+    const r = await approved();
+    const out = await handleTenantMessage(r, text, { settings, now: NOW });
+    assert.equal(out.action, 'reopened');
+    assert.equal(r.status, 'escalated');
+    assert.equal(r.triage.priority, 'P1');
+    assert.ok(!/still booked/.test(r.conversation.at(-1).text), 'the tenant is not told the repair is still booked');
+  });
+}
+
+test('a message the net does not flag still tells the tenant who to call (issue #23)', async () => {
+  for (const status of ['approved', 'completed', 'rejected']) {
+    const r = await approved();
+    if (status === 'completed') completeRequest(r, { now: NOW });
+    if (status === 'rejected') { r.status = 'rejected'; r.decision = { action: 'reject', note: 'dup', at: NOW, by: 'manager' }; }
+    const out = await handleTenantMessage(r, 'Can the technician come after 3pm?', { settings, now: NOW });
+    assert.equal(out.action, 'recorded');
+    const reply = r.conversation.at(-1).text;
+    assert.ok(reply.endsWith(SAFETY_LINE), `${status}: reply ends with the safety line`);
+    assert.match(reply, /911/);
+    assert.match(reply, /860-555-0199/);
+    assert.doesNotMatch(reply, /reopen/, `${status}: the reply does not promise a reopen the manager cannot do (#24)`);
+  }
 });

@@ -2,7 +2,7 @@
 // must not rely on the AI noticing. These run the CODE safety net alone, with no model.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { safetyScan, enforce } from '../src/rules.js';
+import { safetyScan, enforce, safetyInstructions, isEmergency } from '../src/rules.js';
 import { isAfterHours, afterHoursPlan } from '../src/afterhours.js';
 
 const MUST_CATCH = [
@@ -71,4 +71,53 @@ test('P1-h in code: no heat and a stated temperature below 64°F is P1 and escal
   assert.equal(r.status, 'escalated');
   const ok = enforce({ needs_followup: false, followup_questions: [], category: 'hvac', issue_tag: 'no_heat', priority: 'P2', safety_critical: false, confidence: 0.9 }, { tenantText: 'No heat again, thermostat says 65 and dropping', submittedAt: '2026-12-09T06:30:00-05:00' });
   assert.equal(ok.triage.priority, 'P2');
+});
+
+// Issue #23: wordings found by manual testing of tenant messages sent after a decision. There, only this
+// code net decides whether the request reopens; Claude is not asked.
+const AFTER_DECISION_MUST_CATCH = [
+  ["There's a hissing sound behind the oven and I keep getting a headache.", 'gas'],
+  ["There's a hissing sound behind the oven and I keep getting a headache.", 'co'],
+  ['The gas line behind the dryer feels loose and I hear a faint hiss.', 'gas'],
+  ['Water is dripping into the breaker box in the hallway closet.', 'water-panel'],
+  ['The oven is smoking badly and the kitchen is filling up.', 'fire'],
+  ["The heater smells like it's burning and there's a haze in the room.", 'burning'],
+  ['I smell something like burnt hair coming from the wall outlet area.', 'burning'],
+  ['Space heater plugged into the strip is melted and smells acrid.', 'burning'],
+  ["My son is inside the elevator and the doors won't open.", 'entrapment'],
+];
+for (const [text, id] of AFTER_DECISION_MUST_CATCH) {
+  test(`code safety net catches (issue #23): "${text}" -> ${id}`, () => {
+    assert.ok(safetyScan(text).some((h) => h.id === id), `expected rule ${id}`);
+  });
+}
+
+// Look-alikes that must stay quiet. Radiators hiss normally; a neighbor's cigarette smoke is not
+// maintenance (guideline R13).
+const AFTER_DECISION_MUST_NOT_CATCH = [
+  'My cat hisses at the radiator every night.',
+  'The tire on my bike is hissing.',
+  'The radiator hisses a little when the heat comes on.',
+  'My neighbor is smoking on the balcony and it comes in my window.',
+  "There's a no smoking sign missing in the lobby.",
+  'The elevator is slow in the mornings.',
+  'I was in the elevator and it made a weird noise but it opened fine.',
+  "Elevator doors won't open on floor 3, I took the stairs.",
+  "I have a headache from the neighbor's music.",
+  'The breaker box door is stuck, can someone fix the latch?',
+];
+for (const text of AFTER_DECISION_MUST_NOT_CATCH) {
+  test(`no false alarm (issue #23): "${text}"`, () => assert.deepEqual(safetyScan(text), []));
+}
+
+test('each rule id is reported once, even when two of its patterns match', () => {
+  const ids = safetyScan('Smells like gas and there is a hissing sound behind the stove.').map((h) => h.id);
+  assert.deepEqual(ids, [...new Set(ids)]);
+});
+
+test('water in the breaker box: the tenant is not told to touch the panel, and it counts as an emergency', () => {
+  const steps = safetyInstructions('water_in_light_fixture', ['water-panel', 'water-electric']);
+  assert.doesNotMatch(steps, /switch off that circuit/);
+  assert.match(steps, /Do not touch the breaker panel/);
+  assert.equal(isEmergency('in_unit_washer_dryer', ['water-panel']), true);
 });

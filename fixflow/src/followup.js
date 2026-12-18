@@ -3,6 +3,11 @@
 import { triageRequest } from './triage.js';
 import { safetyScan } from './rules.js';
 import { loadData } from './data.js';
+import { OFFICE } from './afterhours.js';
+
+// Every reply to a message the code did not flag ends with this, so a tenant in danger who used words the
+// safety net doesn't know is still told what to do (issue #23).
+export const SAFETY_LINE = `If anything is unsafe right now (a gas smell, smoke, sparks, water near electrics, or someone trapped), call 911 or our 24-hour line at ${OFFICE.emergency_line}.`;
 
 /**
  * A tenant message on an existing request.
@@ -44,11 +49,11 @@ export async function handleTenantMessage(r, text, { settings, ctx = {}, now }) 
 
   r.new_tenant_message_after_decision = true;
   r.unread_messages = (r.unread_messages || 0) + 1;
-  const reply = r.status === 'completed'
-    ? 'Thanks. Your message went to the building manager. If the problem is back, they will reopen the job and let you know.'
+  const reply = (r.status === 'completed'
+    ? 'Thanks. Your message went to the building manager, who will follow up with you about the repair.'
     : r.status === 'rejected'
       ? 'Thanks. Your message went to the building manager, who will follow up with you.'
-      : 'Thanks. Your message was added to your request and the manager will see it. Your repair is still booked.';
+      : 'Thanks. Your message was added to your request and the manager will see it. Your repair is still booked.') + ` ${SAFETY_LINE}`;
   r.conversation.push({ role: 'agent', text: reply, at: now });
   return { action: 'recorded' };
 }
