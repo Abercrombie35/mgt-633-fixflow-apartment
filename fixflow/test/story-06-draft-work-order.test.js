@@ -92,3 +92,22 @@ test('lowering an emergency when approving needs a note, over the API (issue #27
   assert.deepEqual(ok.body.decision.priority_change, { from: 'P1', to: 'P3' });
   assert.equal(ok.body.triage.priority, 'P1');
 });
+
+test('API: the manager reopens an approved job with a note; the technician booking is released until a new approval (issue #24)', async (t) => {
+  const app = await startServer(t);
+  const r = (await app.post('/api/requests', { unit: '122', tenant_name: 'Jane Doe', text: TEXT })).body;
+  const techId = r.work_order.technician_id;
+  const jobs = async () => (await app.get('/api/technicians')).body.find((x) => x.id === techId).open_jobs;
+  const before = await jobs();
+  assert.equal((await app.post(`/api/requests/${r.id}/reopen`, { note: 'x' })).status, 409, 'not decided yet: already open');
+  await app.post(`/api/requests/${r.id}/decision`, { action: 'approve' });
+  assert.equal(await jobs(), before + 1);
+  assert.equal((await app.post(`/api/requests/${r.id}/reopen`, {})).status, 400, 'a note is required');
+  const re = await app.post(`/api/requests/${r.id}/reopen`, { note: 'Tenant called: water near the outlet now.' });
+  assert.equal(re.status, 200);
+  assert.equal(re.body.status, 'escalated');
+  assert.equal(re.body.work_order.status, 'draft');
+  assert.equal(re.body.work_order.number, r.work_order.number, 'same work order number');
+  assert.equal(await jobs(), before, 'nothing stays dispatched without a new approval');
+  assert.equal((await app.post(`/api/requests/${r.id}/decision`, { action: 'approve' })).status, 200, 'the manager decides again');
+});

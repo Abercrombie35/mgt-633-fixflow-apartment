@@ -345,7 +345,7 @@ function requestRow(r, opts = {}) {
         r.live && r.ai_pending ? h('span', { class: 'chip chip-amber' }, 'Claude reviewing…') : null,
         r.live && r.ai_failed ? h('span', { class: 'chip chip-red' }, 'Claude failed: code triage kept') : null,
         r.new_tenant_message_after_decision ? h('span', { class: 'chip chip-blue' }, 'New message from tenant') : null,
-        r.reopened && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, 'Reopened by tenant') : null,
+        r.reopened && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, r.reopened.by === 'manager' ? 'Reopened by manager' : 'Reopened by tenant') : null,
         r.after_hours && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, r.after_hours.technician_phoned === false ? 'After hours: no tech on call' : 'After hours: on-call phoned') : null,
         r.checks?.photo_mismatch ? h('span', { class: 'chip chip-amber' }, 'Photo and words disagree') : null,
         r.status === 'needs_info' && r.checks?.watch ? h('span', { class: 'chip chip-amber' }, `Possible water: call if no answer in ${r.checks.watch.minutes} min`) : null) : null),
@@ -504,6 +504,30 @@ function tracker(steps) {
   return ol;
 }
 
+// Manager reopen (issue #24): an approved, rejected or done request goes back under "Needs you now", with a
+// required reason. The work order becomes a draft again; nothing is dispatched until a new approval.
+function reopenControl(r, root) {
+  const label = 'Reopen as urgent';
+  const note = h('textarea', { class: 'textarea', rows: '2', style: { minHeight: '64px' }, placeholder: 'Why are you reopening it? Required; kept with the request.' });
+  const go = h('button', { class: 'btn btn-sm btn-red', type: 'button' }, label);
+  const box = h('div', { style: { marginTop: '8px', display: 'none' } }, note, h('div', { style: { marginTop: '6px' } }, go));
+  const open = h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { box.style.display = ''; open.style.display = 'none'; note.focus(); } }, 'Reopen…');
+  go.onclick = async () => {
+    const text = note.value.trim();
+    if (!text) { toast('Add a note to reopen', 'Say why it needs another look, e.g. what the tenant told you on the phone.', 'error', 6000); note.focus(); return; }
+    go.disabled = true;
+    clear(go).append(h('span', { class: 'spinner' }), 'Reopening…');
+    try {
+      const u = await api(`/api/requests/${encodeURIComponent(r.id)}/reopen`, { method: 'POST', body: { note: text } });
+      toast('Reopened', 'It is back under Needs you now with a new draft work order.', 'ok', 4000);
+      loadTechs().catch(() => {});
+      loadRequests().catch(() => {});
+      renderRequest(root, u && u.id ? u : await api(`/api/requests/${encodeURIComponent(r.id)}`));
+    } catch (e) { apiError("Couldn't reopen the request", e); go.disabled = false; clear(go).append(label); }
+  };
+  return h('div', { style: { marginTop: '8px' } }, open, box);
+}
+
 function renderRequest(root, r) {
   clear(root);
   const t = r.triage || {};
@@ -547,6 +571,7 @@ function renderRequest(root, r) {
       h('div', null, h('h2', null, 'Waiting for the tenant to answer'), h('p', { class: 'small' }, 'Claude asked a follow-up question because the request was too vague to triage safely. You can still approve a draft now if you know enough.'),
         c.watch ? h('p', { class: 'small', style: { marginTop: '6px' } }, h('b', null, 'Watch: '), c.watch.reason) : null)));
   } else if (r.status === 'approved') {
+    const reopenHere = !r.new_tenant_message_after_decision;
     const doneBtn = h('button', { class: 'btn btn-dark btn-sm', type: 'button', onclick: async () => {
       doneBtn.disabled = true;
       try { const u = await api(`/api/requests/${encodeURIComponent(r.id)}/complete`, { method: 'POST', body: {} }); toast('Marked as done', 'The tenant can see it in their requests.', 'ok', 3500); loadRequests().catch(() => {}); renderRequest(root, u); }
@@ -554,14 +579,14 @@ function renderRequest(root, r) {
     } }, icon('ok'), 'Mark job done');
     root.append(h('div', { class: 'callout callout-green' }, icon('ok'),
       h('div', { class: 'row-between', style: { alignItems: 'flex-start' } },
-        h('div', null, h('h2', null, `Dispatched to ${techName(r.work_order?.technician_id || r.technician?.id)}`), h('p', { class: 'small' }, `Work order ${r.work_order?.number || ''}${r.work_order?.due_by ? `, due ${fmtDT(r.work_order.due_by)}` : ''}. Mark it done when the technician finishes.`)),
+        h('div', null, h('h2', null, `Dispatched to ${techName(r.work_order?.technician_id || r.technician?.id)}`), h('p', { class: 'small' }, `Work order ${r.work_order?.number || ''}${r.work_order?.due_by ? `, due ${fmtDT(r.work_order.due_by)}` : ''}. Mark it done when the technician finishes.`), reopenHere ? reopenControl(r, root) : null),
         doneBtn)));
   } else if (r.status === 'completed') {
     root.append(h('div', { class: 'callout callout-grey' }, icon('ok'),
-      h('div', null, h('h2', null, 'Job done'), h('p', { class: 'small' }, `Closed ${fmtDT(r.completed_at)} by ${techName(r.work_order?.technician_id || r.technician?.id)}. If the tenant writes that it came back, it shows up under Needs you now.`))));
+      h('div', null, h('h2', null, 'Job done'), h('p', { class: 'small' }, `Closed ${fmtDT(r.completed_at)} by ${techName(r.work_order?.technician_id || r.technician?.id)}. If the tenant writes that it came back, it shows up under Needs you now.`), r.new_tenant_message_after_decision ? null : reopenControl(r, root))));
   } else if (r.status === 'rejected') {
     root.append(h('div', { class: 'callout callout-grey' }, icon('x'),
-      h('div', null, h('h2', null, 'Rejected'), h('p', { class: 'small' }, r.decision?.note ? `Note: ${r.decision.note}` : 'No work order was dispatched.'))));
+      h('div', null, h('h2', null, 'Rejected'), h('p', { class: 'small' }, r.decision?.note ? `Note: ${r.decision.note}` : 'No work order was dispatched.'), r.new_tenant_message_after_decision ? null : reopenControl(r, root))));
   }
   const pc = r.decision?.priority_change;
   if (pc) {
@@ -583,12 +608,12 @@ function renderRequest(root, r) {
     root.append(h('div', { class: 'callout callout-blue' }, icon('info'),
       h('div', { class: 'row-between', style: { alignItems: 'flex-start' } },
         h('div', { class: 'grow' }, h('h2', null, `${firstName(r.tenant_name)} wrote again`), last ? h('p', { class: 'small' }, `“${last.text}”`) : null,
-          h('p', { class: 'small muted', style: { marginTop: '6px' } }, 'The keyword safety check did not flag this message, so the work order is unchanged. Read it: if it sounds unsafe, call the tenant now.')),
+          h('p', { class: 'small muted', style: { marginTop: '6px' } }, `The keyword safety check did not flag this message, so the work order is unchanged. Read it: if it sounds unsafe, call the tenant now${r.decision ? ' and reopen the request' : ''}.`), r.decision ? reopenControl(r, root) : null),
         readBtn)));
   }
   if (r.reopened && r.status === 'escalated' && r.decision_history?.length) {
     const prev = r.decision_history[r.decision_history.length - 1];
-    root.append(h('p', { class: 'small muted', style: { marginTop: '10px' } }, `Reopened ${fmtDT(r.reopened.at)}: it was ${prev.status === 'completed' ? 'marked done' : prev.action === 'approve' ? 'approved' : 'rejected'} on ${fmtDT(prev.at)}. The new draft work order below needs your decision.`));
+    root.append(h('p', { class: 'small muted', style: { marginTop: '10px' } }, `Reopened ${r.reopened.by === 'manager' ? 'by you ' : ''}${fmtDT(r.reopened.at)}: it was ${prev.status === 'completed' ? 'marked done' : prev.action === 'approve' ? 'approved' : 'rejected'} on ${fmtDT(prev.at)}.${r.reopened.by === 'manager' && r.reopened.note ? ` Your reason: ${r.reopened.note}` : ''} The new draft work order below needs your decision.`));
   }
 
   const left = h('div');

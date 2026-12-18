@@ -65,6 +65,12 @@ function parseDataUrl(u) {
   return m ? { media_type: m[1], data: m[2] } : null;
 }
 
+export function reopenReason(o = {}) {
+  const after = o.from_status === 'completed' ? 'job was done' : 'decision';
+  if (o.by === 'manager') return `Reopened by the manager after the ${after}: ${o.note || 'no reason given'}`;
+  return `Reopened: tenant reported ${(o.reasons || []).map((x) => String(x).toLowerCase()).join(', ')} after the ${after}`;
+}
+
 /** Run (or re-run) triage on a request object. Mutates and returns it. */
 export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) {
   const { tagIndex } = loadData();
@@ -125,7 +131,15 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
     // The model wrote its reply expecting to ask more. If code stopped the questions, the reply must say what happens now.
     if (triageRaw.needs_followup && enforced.status !== 'needs_info') enforced.triage.tenant_reply = stoppedAskingReply(enforced.status, triageRaw.reply_language);
   }
-  const { triage, checks, status } = enforced;
+  const { triage, checks } = enforced;
+  let { status } = enforced;
+  // Reopened after a decision (by a tenant's hazard words or by the manager, src/followup.js) and not decided
+  // again yet: it stays with the manager under "Needs you now", whatever a later re-triage says (issue #24).
+  // This also holds when the tenant writes again or the GitHub Action re-triages a live ticket with Claude.
+  if (req.reopened && !req.decision) {
+    status = 'escalated';
+    checks.escalation_reasons = [reopenReason(req.reopened), ...checks.escalation_reasons];
+  }
 
   triage.tenant_reply = tidyReply(triage.tenant_reply, { hasQuestions: triage.needs_followup && triage.followup_questions.length > 0, max: triage.safety_critical && triage.reply_language && !triage.reply_language.startsWith('en') ? 4 : 2 });
   triage.followup_questions = (triage.followup_questions || []).slice(0, 3);

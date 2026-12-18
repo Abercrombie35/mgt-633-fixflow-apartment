@@ -1,5 +1,5 @@
-// What happens when a tenant writes again on an existing request, and the manager's
-// "job done" / "mark as read" actions. Shared by server.js and the browser demo.
+// What happens when a tenant writes again on an existing request, and the manager's decision,
+// "reopen", "job done" and "mark as read" actions. Shared by server.js, the browser demo and live tickets.
 import { triageRequest } from './triage.js';
 import { safetyScan } from './rules.js';
 import { loadData } from './data.js';
@@ -36,14 +36,9 @@ export async function handleTenantMessage(r, text, { settings, ctx = {}, now }) 
 
   const hits = safetyScan(text);
   if (hits.length) {
-    r.decision_history = [...(r.decision_history || []), { ...r.decision, status: r.status, work_order_status: r.work_order?.status || null }];
-    delete r.decision;
-    r.new_tenant_message_after_decision = false;
-    r.reopened = { at: now, reasons: hits.map((x) => x.label), from_status: r.status };
+    // triageRequest keeps a reopened request escalated and puts the reason first (src/triage.js).
+    clearDecision(r, { at: now, by: 'tenant', reasons: hits.map((x) => x.label) });
     await triageRequest(r, settings, ctx);
-    r.status = 'escalated';
-    r.checks = r.checks || {};
-    r.checks.escalation_reasons = [`Reopened: tenant reported ${hits.map((x) => x.label.toLowerCase()).join(', ')} after the ${r.reopened.from_status === 'completed' ? 'job was done' : 'decision'}`, ...(r.checks.escalation_reasons || [])];
     return { action: 'reopened', hits };
   }
 
@@ -56,6 +51,35 @@ export async function handleTenantMessage(r, text, { settings, ctx = {}, now }) 
       : 'Thanks. Your message was added to your request and the manager will see it. Your repair is still booked.') + ` ${SAFETY_LINE}`;
   r.conversation.push({ role: 'agent', text: reply, at: now });
   return { action: 'recorded' };
+}
+
+// Move the decision into decision_history and mark the request reopened. The work order goes back to a
+// draft when the request is re-triaged: nothing stays dispatched without a new approval.
+function clearDecision(r, reopened) {
+  r.decision_history = [...(r.decision_history || []), { ...r.decision, status: r.status, work_order_status: r.work_order?.status || null }];
+  delete r.decision;
+  r.new_tenant_message_after_decision = false;
+  r.reopened = { ...reopened, from_status: r.status };
+}
+
+export const REOPENED_BY_MANAGER = 'The building manager has reopened your request and will be in touch.';
+
+/**
+ * The manager reopens an approved, rejected or completed request, e.g. after reading a tenant message the
+ * keyword safety check missed (issue #24). A note is required. Same steps as a tenant's hazard reopen: the
+ * old decision is kept, the request is re-triaged and goes back under "Needs you now" as an escalation.
+ * Shared by the server, the browser demo and the live tickets function. Returns null, or { code, error }.
+ */
+export async function reopenRequest(r, { note, now, settings, ctx = {} }) {
+  if (!r.decision) return { code: 409, error: 'This request is already open.' };
+  const why = String(note || '').trim().slice(0, 2000);
+  if (!why) return { code: 400, error: 'Reopening needs a note explaining why.' };
+  clearDecision(r, { at: now, by: 'manager', note: why, reasons: [why] });
+  markRead(r);
+  r.last_activity = now; // technician availability and after-hours count from now, not from the first report
+  r.conversation = [...(r.conversation || []), { role: 'manager', text: REOPENED_BY_MANAGER, at: now }];
+  await triageRequest(r, settings, ctx);
+  return null;
 }
 
 /** Manager marks an approved job as done. Returns an error string, or null. */

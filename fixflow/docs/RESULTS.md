@@ -70,7 +70,7 @@ The test bench scores the first triage and the tenant's answer to a follow-up qu
 - "The heater smells like it's burning and there's a haze in the room."
 - "My son is inside the elevator and the doors won't open."
 
-Fixed in code (`src/rules.js`): new patterns for these, with tests for each and for ten harmless look-alikes (radiator hiss, a neighbor's cigarette smoke, a slow elevator). Water in the panel gets its own safety instructions, because the usual advice ("switch off that circuit at your breaker panel") is unsafe there. Every reply to a message the net does not flag now ends with the 911 and 24-hour line, so a wording we have not thought of still tells the tenant what to do. The new patterns match none of the 120 test cases or their follow-up answers, so the results above are unchanged. Still open: the manager has no way to reopen a request (#24).
+Fixed in code (`src/rules.js`): new patterns for these, with tests for each and for ten harmless look-alikes (radiator hiss, a neighbor's cigarette smoke, a slow elevator). Water in the panel gets its own safety instructions, because the usual advice ("switch off that circuit at your breaker panel") is unsafe there. Every reply to a message the net does not flag now ends with the 911 and 24-hour line, so a wording we have not thought of still tells the tenant what to do. The new patterns match none of the 120 test cases or their follow-up answers, so the results above are unchanged. The manager can now also reopen a decided request with a note, for a message the net still misses (#24); a reopened request stays with the manager through later re-triages, including Claude's on live tickets.
 
 ## Earlier headline (December 6, 72 cases)
 

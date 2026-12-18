@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { ROOT, SIM, loadData, unitInfo, unitHistory } from './src/data.js';
 import state, { load, save, newRequest } from './src/store.js';
 import { triageRequest } from './src/triage.js';
-import { handleTenantMessage, completeRequest, markRead, applyDecision } from './src/followup.js';
+import { handleTenantMessage, completeRequest, markRead, applyDecision, reopenRequest } from './src/followup.js';
 import { detectPatterns } from './src/patterns.js';
 import { apiKeyPresent, cliAvailable } from './src/llm.js';
 import { replayAfterHours } from './src/afterhours.js';
@@ -196,6 +196,15 @@ async function api(req, res, url) {
     const r = find(mm[1]);
     if (!r) return send(res, 404, { error: 'Not found' });
     markRead(r);
+    save();
+    return send(res, 200, r);
+  }
+  if (m === 'POST' && (mm = /^\/api\/requests\/([\w-]+)\/reopen$/.exec(p))) {
+    const r = find(mm[1]);
+    if (!r) return send(res, 404, { error: 'Not found' });
+    const b = await readBody(req);
+    const err = await reopenRequest(r, { note: b.note, now: SIM.now, settings: liveSettings(), ctx: { loadAdjust: techLoad() } });
+    if (err) return send(res, err.code, { error: err.error });
     save();
     return send(res, 200, r);
   }

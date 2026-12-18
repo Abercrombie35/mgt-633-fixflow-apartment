@@ -20,7 +20,7 @@ Then open the **⋯** menu and click **Load this week's requests** (120) to fill
 
 ### Two sides of the app
 
-- **Tenant app** (residents): report a problem by category, then follow it on **My requests**: ongoing and completed requests, past repairs in the apartment, and a conversation on each request. A follow-up message after the manager has decided is passed to the manager without changing the work order, unless it mentions a hazard (gas, smoke, sparks, flooding…), which reopens the request as an emergency.
+- **Tenant app** (residents): report a problem by category, then follow it on **My requests**: ongoing and completed requests, past repairs in the apartment, and a conversation on each request. A follow-up message after the manager has decided is passed to the manager without changing the work order, unless it mentions a hazard (gas, smoke, sparks, flooding…), which reopens the request as an emergency. The manager can also reopen a decided request, with a note saying why.
 - **Manager** (Requests, Building, Technicians, Test bench, Settings): every request triaged and checked, a draft work order to approve, **Mark job done** when the repair is finished, and new tenant messages flagged under **Needs you now**.
 
 ### Online demo
@@ -111,7 +111,7 @@ Each run writes `results/runs/<run_id>.json` (everything, including the exact pr
 | `src/technicians.js` | Deterministic technician recommendation (skills, licenses, shifts, on-call, workload). |
 | `src/patterns.js` | Building-wide pattern detection (floor, wing, stack, repeat-unit clusters). |
 | `src/afterhours.js` | What happens outside office hours: phone the on-call tech and the manager, tell the tenant who is coming and the 24-hour number. |
-| `src/followup.js` | Tenant messages on existing requests (re-triage, record, or reopen on new hazards), the manager's decision, and "job done". |
+| `src/followup.js` | Tenant messages on existing requests (re-triage, record, or reopen on new hazards), the manager's decision, reopen and "job done". |
 | `src/history.js` | The unit's repair history written into each draft work order. |
 | `src/tickets.js` | Live tickets stored as GitHub issues: labels, the issue text, reading a ticket back, rate limits, the manager passcode check. |
 | `src/live.js` | The live-ticket API behind the Vercel function (tenant form, tenant replies, manager decisions, job done). |

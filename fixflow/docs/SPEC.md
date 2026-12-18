@@ -139,6 +139,7 @@ Plain-language priority guide the agent reads, quoting/paraphrasing public sourc
 | POST | `/api/requests/:id/reply` | `{text}` tenant message. Before a decision: re-triage. After a decision: recorded for the manager (`new_tenant_message_after_decision`), unless it contains hazard words, which reopens the request (old decision kept in `decision_history`) and escalates it. See `src/followup.js`. |
 | POST | `/api/requests/:id/complete` | `{note?}` manager marks an approved job done → `status: "completed"` |
 | POST | `/api/requests/:id/read` | manager has read the tenant's new message |
+| POST | `/api/requests/:id/reopen` | `{note}` manager reopens an approved, rejected or completed request (issue #24). The note is required (400 without one; 409 if the request is still open). The old decision moves to `decision_history`, `reopened = {at, by: "manager", note, from_status}`, the request is re-triaged and the work order is a draft again. The tenant sees "The building manager has reopened your request and will be in touch."; the note is not posted to them. A reopened request stays `escalated` through later re-triages until the manager decides again |
 | POST | `/api/requests/:id/decision` | `{action: "approve"|"reject", work_order?: {...edits}, technician_id?, note?}`. A note is required to reject a P1, or to approve a P1 or safety-critical request at a lower priority (400 otherwise); a priority change is recorded as `decision.priority_change: {from, to}` |
 | GET | `/api/patterns` | `[ {id, type, scope, issue_tags, request_ids, history_ids, count, window_days, explanation, recommended_action, severity} ]` |
 | GET | `/api/technicians` | technicians with `open_jobs` updated by approvals |
@@ -167,6 +168,7 @@ One path, `/api/tickets?op=…`. Each ticket is a GitHub issue labeled `fixflow-
 | POST | `decision` | manager | `{id, action, work_order?, technician_id?, note?}` (same rules as `/api/requests/:id/decision`, shared in `applyDecision`) |
 | POST | `complete` | manager | `{id, note?}` → `status: "completed"` and the issue is closed |
 | POST | `read` | manager | `{id}` → clears `new_tenant_message_after_decision` |
+| POST | `reopen` | manager | `{id, note}` → as `/api/requests/:id/reopen`; a closed issue is reopened and `needs-ai` is added, so Claude re-triages it (the request stays `escalated`) |
 
 Manager calls send the passcode in the `x-fixflow-manager` header: 401 if it is wrong, 403 if no passcode is set. GitHub errors return 502. An issue closed on GitHub reads back as `completed` (or `rejected` if closed as not planned). The Action (`scripts/triage-issue.mjs`) never overrides a manager decision and re-reads the issue before writing.
 

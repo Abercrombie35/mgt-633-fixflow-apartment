@@ -6,7 +6,7 @@ import { SIM, loadData, unitInfo, unitHistory } from './data-browser.js';
 import { triageRequest } from '../src/triage.js';
 import { detectPatterns } from '../src/patterns.js';
 import { getSample } from './llm-browser.js';
-import { handleTenantMessage, completeRequest, markRead, applyDecision } from '../src/followup.js';
+import { handleTenantMessage, completeRequest, markRead, applyDecision, reopenRequest } from '../src/followup.js';
 
 const STORE_KEY = 'fixflow-demo-v1';
 const PROVIDERS = ['claude-page', 'rules'];
@@ -112,7 +112,7 @@ async function liveRoute(method, path, body) {
   if (method === 'POST' && path === '/api/requests') {
     return liveCall('POST', 'create', { body: { unit: body.unit, tenant_name: body.tenant_name, text: body.text, channel: body.channel || 'portal' } });
   }
-  if (!(m = /^\/api\/requests\/(GH-\d+)(?:\/(reply|decision|complete|read))?$/.exec(path))) return undefined;
+  if (!(m = /^\/api\/requests\/(GH-\d+)(?:\/(reply|decision|complete|read|reopen))?$/.exec(path))) return undefined;
   const [, id, action] = m;
   const unit = liveSeen.get(id)?.unit || rememberedUnit();
   if (method === 'GET' && !action) return liveCall('GET', 'get', { query: unit ? { id, unit } : { id } });
@@ -200,6 +200,14 @@ async function route(method, path, body) {
     const r = find(m[1]);
     if (!r) throw new HttpError(404, 'Not found');
     markRead(r);
+    save();
+    return r;
+  }
+  if (method === 'POST' && (m = /^\/api\/requests\/([\w-]+)\/reopen$/.exec(path))) {
+    const r = find(m[1]);
+    if (!r) throw new HttpError(404, 'Not found');
+    const err = await reopenRequest(r, { note: body.note, now: SIM.now, settings: providerSettings(), ctx: { loadAdjust: techLoad() } });
+    if (err) throw new HttpError(err.code, err.error);
     save();
     return r;
   }

@@ -4,7 +4,7 @@
 // order), so the tenant gets safety steps at once; then the GitHub Action re-triages it with Claude.
 // Nothing is dispatched: work orders stay drafts until the manager approves them.
 import { triageRequest } from './triage.js';
-import { handleTenantMessage, completeRequest, markRead, applyDecision } from './followup.js';
+import { handleTenantMessage, completeRequest, markRead, applyDecision, reopenRequest } from './followup.js';
 import { unitInfo, toLocalIso } from './data.js';
 import {
   githubClient, issueFields, requestFromIssue, issueNumber, ticketId, visitorKey, rateLimitReason, passcodeOk, LABELS,
@@ -27,9 +27,9 @@ export function liveConfig(env = process.env) {
 
 const OPS = {
   status: 'GET', login: 'POST', create: 'POST', unit: 'GET', get: 'GET', reply: 'POST',
-  list: 'GET', decision: 'POST', complete: 'POST', read: 'POST',
+  list: 'GET', decision: 'POST', complete: 'POST', read: 'POST', reopen: 'POST',
 };
-const MANAGER_OPS = new Set(['list', 'decision', 'complete', 'read']);
+const MANAGER_OPS = new Set(['list', 'decision', 'complete', 'read', 'reopen']);
 
 // What leaves the server: everything but the keyed visitor hash used for rate limits.
 const shown = (r) => { if (!r) return r; const { visitor, ...rest } = r; return rest; }; // eslint-disable-line no-unused-vars
@@ -129,6 +129,12 @@ export async function handleTickets(req, { env = process.env, fetchImpl, now = (
       const err = applyDecision(r, b, at);
       if (err) return fail(err.code, err.error);
       return ok(shown(await save(r)));
+    }
+    if (op === 'reopen') {
+      // Code re-triages at once (the request is back under "Needs you now"); then Claude re-triages it.
+      const err = await reopenRequest(r, { note: b.note, now: at, settings: RULES, ctx: { loadAdjust: {} } });
+      if (err) return fail(err.code, err.error);
+      return ok(shown(await save(r, { runAi: true })));
     }
     if (op === 'complete') {
       const err = completeRequest(r, { note: String(b.note || '').trim().slice(0, 2000), now: at });
