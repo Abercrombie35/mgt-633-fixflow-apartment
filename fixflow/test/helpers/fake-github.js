@@ -1,12 +1,14 @@
 // An in-memory stand-in for the GitHub issues API, for tests of live tickets (src/tickets.js, src/live.js,
 // scripts/triage-issue.mjs). Use `fake.fetch` as fetchImpl. `fake.events` records label additions, which
 // is what starts the Claude triage Action on real GitHub.
-export function fakeGitHub({ repo = 'owner/repo' } = {}) {
+// `start` sets the time of the first issue; pass the test's simulated time so "created in the last hour"
+// means the same thing to the fake and to the code under test (issue #25).
+export function fakeGitHub({ repo = 'owner/repo', start = '2026-12-16T15:00:00Z' } = {}) {
   const issues = new Map();
   const comments = [];
   const events = [];
   let next = 1;
-  let clock = Date.parse('2026-12-16T15:00:00Z');
+  let clock = Date.parse(start);
   const stamp = () => new Date((clock += 1000)).toISOString();
   const json = (status, body) => new Response(body === undefined ? '' : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   const view = (i) => ({ ...i, labels: i.labels.map((name) => ({ name })) });
