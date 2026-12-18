@@ -24,6 +24,14 @@ export const SAFETY_RULES = [
   { id: 'ceiling', label: 'Ceiling sagging / collapse risk', re: /\b(ceiling)[^.]{0,40}\b(sag\w*|bulg\w*|bubbl\w*|caving|collaps\w*|falling)|\b(sag\w*|bulg\w*|bubbl\w*)[^.]{0,20}\bceiling/i },
   { id: 'entrapment', label: 'Person trapped in elevator', re: /\b(stuck|trapped)\b[^.]{0,40}\belevator|\belevator\b[^.]{0,40}\b(stuck|trapped)\b[^.]{0,30}\b(inside|in it|in there|someone|person|kid|child|mom|dad|neighbor)/i },
   { id: 'smoke-alarm-off', label: 'Smoke alarm removed or disabled', re: /\b(took|pulled|ripped|taken)\b[^.]{0,30}\b(smoke (alarm|detector))[^.]{0,20}\b(down|off|out)|\b(smoke (alarm|detector))\b[^.]{0,30}\b(removed|disabled|taken down|took (it )?(down|off)|no batter)/i },
+  // Wordings found by manual testing of messages sent after a decision (issue #23). They reuse the ids
+  // above, so the tenant gets the same safety instructions; safetyScan reports each id once.
+  { id: 'gas', label: 'Possible gas leak (hissing or a damaged gas line)', re: /\bhiss\w*[^.]{0,40}\b(oven|stove|range|cooktop|burner|gas|dryer|water heater|furnace|boiler|meter)\b|\b(oven|stove|range|cooktop|burner|dryer|water heater|furnace|boiler|gas meter)\b[^.]{0,40}\bhiss\w*|\bgas\s+(line|pipe|valve|hose)\b[^.]{0,40}\b(loose|broke\w*|damag\w*|crack\w*|hiss\w*|leak\w*|disconnect\w*)/i },
+  { id: 'co', label: 'Possible carbon monoxide (headache, dizziness or nausea near gas or a heater)', re: /\b(headaches?|dizz\w*|nause\w*|light-?headed)\b[^.]{0,80}\b(oven|stove|heater|furnace|boiler|gas|fumes?|hiss\w*|exhaust)\b|\b(oven|stove|heater|furnace|boiler|gas|fumes?|hiss\w*|exhaust)\b[^.]{0,80}\b(headaches?|dizz\w*|nause\w*|light-?headed)\b/i },
+  { id: 'water-panel', label: 'Water in or near the electrical panel', re: /\b(water|dripping|leak\w*|wet)\b[^.]{0,50}\b(breaker( box| panel)?|fuse box|electrical panel|electric panel|power strip)\b|\b(breaker box|breaker panel|fuse box|electrical panel|electric panel|power strip)\b[^.]{0,30}\b(is |are |got )?(wet|soaked|dripping|leak\w*|water)\b/i },
+  { id: 'fire', label: 'Appliance smoking', re: /\b(oven|stove|toaster|microwave|heater|furnace|dryer|outlet|panel|range|cooktop|appliance)\b[^.]{0,20}\bsmok(ing|es|ed)\b/i },
+  { id: 'burning', label: 'Burning smell', re: /\bsmell(s|ing|ed)?\s+(like\s+)?(it'?s|something(\s+is)?)\s+burn(ing|t)\b|\bburn(t|ing)\s+(hair|dust|wire|wires)\b|\bacrid\b|\bmelt(ed|ing)\b[^.]{0,30}\b(strip|cord|plug|heater)\b/i },
+  { id: 'entrapment', label: 'Person trapped in elevator', re: /\b(inside|in)\s+(the\s+)?elevator\b[^.]{0,50}\b(won'?t|will not|can'?t|cannot|doesn'?t|don'?t)\s+(open|get out|come out)\b/i },
 ];
 
 const INJECTION_RULES = [
@@ -44,6 +52,7 @@ export function safetyScan(text) {
   const hits = [];
   const t = text || '';
   for (const r of SAFETY_RULES) {
+    if (hits.some((h) => h.id === r.id)) continue;
     const re = new RegExp(r.re.source, r.re.flags.includes('g') ? r.re.flags : r.re.flags + 'g');
     let m;
     let found = false;
@@ -215,6 +224,7 @@ const INSTRUCTIONS = {
   fire: 'If there is fire or smoke, leave now and call 911. Our manager has been alerted.',
   co: 'If your carbon monoxide alarm is sounding, or people feel dizzy, sick or have headaches, get everyone (and pets) outside to fresh air now and call 911. Our manager has been alerted.',
   electrical: 'Please stay away from the outlet, switch or fixture and do not touch it. If it is safe to reach, switch off that circuit at your breaker panel. Our manager has been alerted and an electrician is being arranged.',
+  water_panel: 'Do not touch the breaker panel, the power strip or anything electrical near the water, and keep everyone away from the wet area. If you see sparks or smoke, leave and call 911. Our manager has been alerted and an electrician is being arranged.',
   water_electric: 'Please do not touch the light or switch and keep away from the wet area. If it is safe to reach, switch off that circuit at your breaker panel. Our manager has been alerted and an electrician and plumber are being arranged.',
   water: 'If you can do so safely, turn off the water valve under the sink or behind the toilet, keep away from any outlets near the water, and move valuables. Our manager has been alerted and help is on the way.',
   sewage: 'Please stop using sinks, tubs and toilets in the unit and keep children and pets away from the water. Our manager has been alerted and a plumber is being arranged.',
@@ -230,12 +240,12 @@ const BY_TAG = {
 };
 const BY_RULE = {
   gas: 'gas', 'gas-es': 'gas', fire: 'fire', co: 'co', sparks: 'electrical', burning: 'electrical', wires: 'electrical',
-  'water-electric': 'water_electric', flood: 'water', sewage: 'sewage', ceiling: 'ceiling', entrapment: 'elevator', 'smoke-alarm-off': 'smoke_alarm',
+  'water-electric': 'water_electric', 'water-panel': 'water_panel', flood: 'water', sewage: 'sewage', ceiling: 'ceiling', entrapment: 'elevator', 'smoke-alarm-off': 'smoke_alarm',
 };
 
 // 911 belongs only in real emergencies: gas, fire or smoke, CO, sparking/burning/exposed electrics,
 // water in electrics, or someone trapped. Everything else (leaks, no heat, pests, locks…) never mentions it.
-const EMERGENCY_KEYS = new Set(['gas', 'fire', 'co', 'electrical', 'water_electric', 'elevator']);
+const EMERGENCY_KEYS = new Set(['gas', 'fire', 'co', 'electrical', 'water_electric', 'water_panel', 'elevator']);
 export function isEmergency(issueTag, ruleIds = []) {
   const key = BY_TAG[issueTag] || ruleIds.map((r) => BY_RULE[r]).find(Boolean);
   return EMERGENCY_KEYS.has(key);
@@ -246,6 +256,8 @@ export function strip911(text) {
 }
 
 export function safetyInstructions(issueTag, ruleIds = []) {
+  // Water in the panel comes first: the usual advice ("switch off that circuit at your breaker panel") is unsafe there.
+  if (ruleIds.includes('water-panel')) return INSTRUCTIONS.water_panel;
   const key = BY_TAG[issueTag] || ruleIds.map((r) => BY_RULE[r]).find(Boolean) || 'generic';
   return INSTRUCTIONS[key];
 }

@@ -491,7 +491,7 @@ function trackSteps(r) {
   const asked = s === 'needs_info' || tenantTurns > 1 || r.triage?.needs_followup;
   return [
     { label: 'Reported', small: fmtDT(r.submitted_at), cls: 'done' },
-    { label: 'Triaged by Claude', small: r.triage?.priority ? `${r.triage.priority} · ${catLabel(r.triage.category)}` : '', cls: r.triage ? 'done' : 'now' },
+    { label: r.llm?.provider === 'rules' ? 'Triaged by keyword rules' : 'Triaged by Claude', small: r.triage?.priority ? `${r.triage.priority} · ${catLabel(r.triage.category)}` : '', cls: r.triage ? 'done' : 'now' },
     { label: 'Tenant details', small: s === 'needs_info' ? 'Waiting for an answer' : asked ? 'Answered' : 'Not needed', cls: s === 'needs_info' ? 'now' : 'done' },
     { label: 'Your approval', small: s === 'escalated' ? (r.reopened ? 'Reopened, needs you' : 'Needs you now') : s === 'awaiting_approval' ? 'Draft ready' : s === 'approved' || s === 'completed' ? 'Approved' : s === 'rejected' ? 'Rejected' : '', cls: s === 'escalated' ? 'alert' : s === 'awaiting_approval' ? 'now' : s === 'approved' || s === 'rejected' || s === 'completed' ? 'done' : '' },
     { label: s === 'rejected' ? 'Closed' : 'Dispatched', small: s === 'approved' || s === 'completed' ? techName(r.work_order?.technician_id || r.technician?.id) : '', cls: s === 'approved' || s === 'rejected' || s === 'completed' ? 'done' : '' },
@@ -578,7 +578,7 @@ function renderRequest(root, r) {
     root.append(h('div', { class: 'callout callout-blue' }, icon('info'),
       h('div', { class: 'row-between', style: { alignItems: 'flex-start' } },
         h('div', { class: 'grow' }, h('h2', null, `${firstName(r.tenant_name)} wrote again`), last ? h('p', { class: 'small' }, `“${last.text}”`) : null,
-          h('p', { class: 'small muted', style: { marginTop: '6px' } }, 'No hazard words, so the work order stays as it is. Reply by phone or reopen it if needed.')),
+          h('p', { class: 'small muted', style: { marginTop: '6px' } }, 'The keyword safety check did not flag this message, so the work order is unchanged. Read it: if it sounds unsafe, call the tenant now.')),
         readBtn)));
   }
   if (r.reopened && r.status === 'escalated' && r.decision_history?.length) {
@@ -1062,7 +1062,7 @@ function renderTenantChat(body) {
     const note = r.ai_pending ? 'Claude is reviewing your request now. Its reply will appear here in about a minute.' : r.ai_failed ? 'Claude could not review this request, so the reply above came from our safety rules. The building manager has it.' : '';
     if (note) chat.append(h('p', { class: 'small muted', role: 'status', style: { textAlign: 'center', margin: '4px 0' } }, note));
     if (r.ai_pending) pollLiveTicket(body, r);
-  } else if (!r.pending && r.llm?.provider === 'rules') chat.append(h('p', { class: 'small muted', style: { textAlign: 'center', margin: '4px 0' } }, 'These replies come from simple keyword rules, because Claude is not available here. Open the page in a browser on claude.ai to use Claude.'));
+  } else if (!r.pending && r.llm?.provider === 'rules') chat.append(h('p', { class: 'small muted', style: { textAlign: 'center', margin: '4px 0' } }, 'These replies come from simple keyword rules, because Claude is not connected right now. The building manager still reviews every request.'));
   if (r.pending) chat.append(h('div', { class: 'typing', role: 'status' }, h('span', { class: 'spinner' }), r.id ? 'Sending…' : 'Reading your request…'));
 
   const tech = techName(r.work_order?.technician_id || r.technician?.id);
@@ -1120,7 +1120,7 @@ function renderTenantChat(body) {
   const etaNote = r.pending && !r.id ? 'The assistant is reading your request.'
     : s === 'needs_info' ? 'Then we can send the right technician.'
     : s === 'approved' ? 'Your technician is booked. They will call before coming in.'
-    : s === 'completed' ? 'If the problem comes back, send a message here and the manager will reopen it.'
+    : s === 'completed' ? 'If the problem comes back, send a message here and the manager will follow up.'
     : s === 'rejected' ? (r.decision?.note ? `Manager’s note: ${r.decision.note}` : 'The manager closed this request.')
     : p ? `We marked this as ${p.label.toLowerCase()}. The repair should be done ${p.correct}. The building manager approves every visit.` : 'The building manager reviews every request.';
   const right = h('aside', null,
