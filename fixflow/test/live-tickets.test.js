@@ -9,7 +9,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { handleTickets } from '../src/live.js';
-import { issueFields, requestFromIssue, LABELS } from '../src/tickets.js';
+import { issueFields, requestFromIssue, rateLimitReason, LABELS } from '../src/tickets.js';
 import { triageIssue } from '../scripts/triage-issue.mjs';
 import { fakeGitHub } from './helpers/fake-github.js';
 import { useFakeAi, FAKE_AI_SUPPORTED } from './helpers/fake-ai.js';
@@ -20,7 +20,7 @@ const NIGHT = '2026-12-16T23:10:00-05:00'; // Wednesday 11:10 pm
 const DAY = '2026-12-15T10:00:00-05:00'; // Tuesday 10 am
 const ROUTINE = { needs_followup: false, followup_questions: [], category: 'interior', issue_tag: 'cabinet_door', secondary_tags: [], priority: 'P4', guideline_ref: '', safety_critical: false, safety_reasons: [], confidence: 0.95, summary: 'Cabinet door off its hinge', reasoning: 'Nothing urgent.', tenant_reply: 'Thanks, we will fix the cabinet door at a routine visit.', injection_suspected: false };
 
-function site({ env = {}, now = NIGHT, gh = fakeGitHub() } = {}) {
+function site({ env = {}, now = NIGHT, gh = fakeGitHub({ start: now }) } = {}) {
   const fullEnv = { FIXFLOW_GITHUB_TOKEN: 'test-token', FIXFLOW_REPO: gh.repo, MANAGER_PASSCODE: PASS, ...env };
   const call = (method, query, body = {}, { ip = '10.0.0.1', manager = false, passcode } = {}) => handleTickets(
     { method, query, body, headers: manager || passcode ? { 'x-fixflow-manager': passcode ?? PASS } : {}, ip },
@@ -74,6 +74,35 @@ test('the open form checks its input and limits how many tickets one visitor or 
   assert.equal(third.status, 429, 'a third ticket from the same visitor in an hour is refused');
   assert.equal((await create('307', 'Dripping tap', { ip: '2.2.2.2' })).status, 200, 'another visitor can still file');
   assert.equal((await create('308', 'Loose railing', { ip: '3.3.3.3' })).status, 429, 'the site-wide hourly cap holds');
+});
+
+// Issue #25: the limit used the machine clock while the test (and the fake GitHub) used a simulated one,
+// so the test above only passed within an hour of 10 am on Dec 16, 2026. These pin the limit to one clock.
+test('an hour later, the same visitor can file again', async () => {
+  const gh = fakeGitHub({ start: NIGHT });
+  const env = { TICKETS_PER_VISITOR_PER_HOUR: '2', TICKETS_PER_HOUR: '30' };
+  const first = site({ env, now: NIGHT, gh });
+  assert.equal((await first.create('304', 'Leak under the sink', { ip: '1.1.1.1' })).status, 200);
+  assert.equal((await first.create('305', 'Door sticks', { ip: '1.1.1.1' })).status, 200);
+  assert.equal((await first.create('306', 'Window drafty', { ip: '1.1.1.1' })).status, 429, 'refused within the hour');
+  const later = site({ env, now: '2026-12-17T00:15:00-05:00', gh }); // 65 minutes later
+  assert.equal((await later.create('306', 'Window drafty', { ip: '1.1.1.1' })).status, 200, 'allowed once the hour has passed');
+});
+
+test('the hourly limit holds on any date, not only the day the test was written', async () => {
+  for (const now of ['2026-12-16T10:30:00-05:00', '2027-03-02T14:00:00-05:00', '2030-07-15T08:45:00-04:00']) {
+    const { create } = site({ env: { TICKETS_PER_VISITOR_PER_HOUR: '2', TICKETS_PER_HOUR: '30' }, now });
+    assert.equal((await create('304', 'Leak under the sink', { ip: '9.9.9.9' })).status, 200, now);
+    assert.equal((await create('305', 'Door sticks', { ip: '9.9.9.9' })).status, 200, now);
+    assert.equal((await create('306', 'Window drafty', { ip: '9.9.9.9' })).status, 429, now);
+  }
+});
+
+test('rateLimitReason counts only issues from the hour before the given time', () => {
+  const now = Date.parse('2027-01-10T12:00:00Z');
+  const issues = [1, 2, 3].map((m) => ({ created_at: new Date(now - m * 60e3).toISOString() }));
+  assert.match(rateLimitReason(issues, { now, perHour: 3 }), /too many new requests/);
+  assert.equal(rateLimitReason(issues, { now: now + 2 * 3600e3, perHour: 3 }), null, 'two hours later they no longer count');
 });
 
 test('tenants see only their own unit\'s tickets; manager actions need the passcode', async () => {

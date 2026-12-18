@@ -83,8 +83,11 @@ export async function handleTickets(req, { env = process.env, fetchImpl, now = (
       const u = unitInfo(b.unit);
       if (!u) return fail(400, 'Unknown unit number. Units are 101–125 through 601–625.');
       const visitor = visitorKey(req.ip, cfg.token);
-      const recent = await gh.listTickets({ since: new Date(Date.now() - 3600e3).toISOString(), max: 200 });
-      const limited = rateLimitReason(recent, { visitor, perHour: cfg.perHour, perVisitorPerHour: cfg.perVisitorPerHour });
+      // "The last hour" is measured on the same clock as everything else here (`now`), not the machine clock,
+      // so tests with a simulated time check the limit on any date (issue #25). In production they are the same.
+      const nowMs = Date.parse(at);
+      const recent = await gh.listTickets({ since: new Date(nowMs - 3600e3).toISOString(), max: 200 });
+      const limited = rateLimitReason(recent, { visitor, now: nowMs, perHour: cfg.perHour, perVisitorPerHour: cfg.perVisitorPerHour });
       if (limited) return fail(429, limited);
 
       const r = {
