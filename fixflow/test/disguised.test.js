@@ -4,6 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { safetyScan, enforce, safetyInstructions, isEmergency } from '../src/rules.js';
 import { isAfterHours, afterHoursPlan } from '../src/afterhours.js';
+import { triageRequest } from '../src/triage.js';
+import { handleTenantMessage } from '../src/followup.js';
+import { rulesTriage } from '../src/baseline.js';
+import { loadData } from '../src/data.js';
 
 const MUST_CATCH = [
   ['a rotten egg smell in the hallway', 'gas'],
@@ -120,4 +124,89 @@ test('water in the breaker box: the tenant is not told to touch the panel, and i
   assert.doesNotMatch(steps, /switch off that circuit/);
   assert.match(steps, /Do not touch the breaker panel/);
   assert.equal(isEmergency('in_unit_washer_dryer', ['water-panel']), true);
+});
+
+// Issue #28: small follow-ups found while testing #23.
+
+// Burnt food is not an electrical hazard; real burning smells still are.
+const BURNT_FOOD = [
+  'My kitchen smells like burnt toast.',
+  'The hallway smells like burned popcorn from next door.',
+  'Sorry for the smoke smell, it smells like burnt dinner because I left the pan on.',
+];
+for (const text of BURNT_FOOD) {
+  test(`no false alarm (issue #28): "${text}"`, () => assert.ok(!safetyScan(text).some((h) => h.id === 'burning')));
+}
+const STILL_BURNING = [
+  'The outlet smells like burning.',
+  'The bedroom smells burnt and the switch plate is warm.',
+  'It smells like something burnt near the heater.',
+  'I smell burnt wires in the closet.',
+];
+for (const text of STILL_BURNING) {
+  test(`still caught (issue #28): "${text}"`, () => assert.ok(safetyScan(text).some((h) => h.id === 'burning')));
+}
+
+test('gas and possible CO together: the gas steps come first and the CO advice is added (issue #28)', () => {
+  const ids = safetyScan("There's a hissing sound behind the oven and I keep getting a headache.").map((h) => h.id);
+  const steps = safetyInstructions('gas_smell', ids);
+  assert.match(steps, /^If you smell gas/);
+  assert.match(steps, /dizzy, sick or has a headache, get everyone outside to fresh air/);
+});
+test('the CO advice is not added without a CO hit, and not twice when the CO steps are chosen (issue #28)', () => {
+  assert.doesNotMatch(safetyInstructions('gas_smell', ['gas']), /fresh air/);
+  assert.equal(safetyInstructions('co_alarm_sounding', ['co']).match(/fresh air/g).length, 1);
+  assert.equal(safetyInstructions('other', ['co']).match(/fresh air/g).length, 1);
+});
+
+// Reopened after a decision, with the keyword rules (online demo and live tickets): the hazard sets the
+// issue type, so the right licensed technician is recommended, and the original problem stays visible.
+const RULES = { provider: 'rules', model: 'keyword-rules', effort: 'low', prompt_version: 'v2' };
+async function reopenWith(text, followUp) {
+  const at = '2026-12-14T19:00:00-05:00';
+  const r = { id: 'R-9028', unit: '603', submitted_at: at, channel: 'portal', text, photos: [], conversation: [{ role: 'tenant', text, at }] };
+  await triageRequest(r, RULES, {});
+  const first = r.triage.issue_tag;
+  r.status = 'approved'; r.work_order.status = 'approved';
+  r.decision = { action: 'approve', note: '', at, by: 'manager' };
+  const out = await handleTenantMessage(r, followUp, { settings: RULES, now: at });
+  return { r, out, first };
+}
+
+test('dryer request reopened by water in the breaker box: electrical, P1, electrician, dryer kept as "also mentioned" (issue #28)', async () => {
+  const { r, out, first } = await reopenWith('dryer runs but doesnt get hot, clothes still wet after 2 cycles. washer is fine.', 'Water is dripping into the breaker box in the hallway closet.');
+  assert.equal(first, 'in_unit_washer_dryer');
+  assert.equal(out.action, 'reopened');
+  assert.equal(r.triage.category, 'electrical');
+  assert.equal(r.triage.priority, 'P1');
+  assert.match(r.triage.summary, /^Water in or near the electrical panel/);
+  assert.deepEqual(r.triage.secondary_tags, ['in_unit_washer_dryer']);
+  assert.ok(loadData().techIndex[r.technician.id].primary_skills.includes('electrical'), 'an electrician is recommended');
+  assert.match(r.work_order.description, /Also mentioned: In-unit washer/);
+  assert.match(r.conversation.at(-1).text, /^Do not touch the breaker panel/);
+});
+
+test('oven request reopened by a hiss and a headache: gas leak, gas fitter, gas steps plus CO advice (issue #28)', async () => {
+  const { r, out } = await reopenWith("The oven door hinge is loose and it won't close all the way.", "There's a hissing sound behind the oven and I keep getting a headache.");
+  assert.equal(out.action, 'reopened');
+  assert.equal(r.triage.issue_tag, 'gas_smell');
+  assert.equal(r.triage.priority, 'P1');
+  assert.deepEqual(r.triage.secondary_tags, ['oven']);
+  assert.ok(loadData().techIndex[r.technician.id].primary_skills.includes('gas'), 'a gas-qualified technician is recommended');
+  assert.match(r.conversation.at(-1).text, /^If you smell gas[^]*fresh air/);
+});
+
+test('a reopen whose keywords already name a hazard keeps that hazard (issue #28)', async () => {
+  const { r } = await reopenWith('dryer runs but doesnt get hot, clothes still wet after 2 cycles. washer is fine.', 'Now there is a gas smell coming from behind the dryer.');
+  assert.equal(r.triage.issue_tag, 'gas_smell');
+  assert.match(r.triage.summary, /^Gas/);
+  assert.deepEqual(r.triage.secondary_tags, []);
+});
+
+test('the hazard mapping only applies to reopened requests: a new request is triaged as before (issue #28)', () => {
+  const text = 'dryer runs but doesnt get hot. Water is dripping into the breaker box in the hallway closet.';
+  const req = { unit: '603', text, conversation: [{ role: 'tenant', text }] };
+  const plain = rulesTriage(req);
+  assert.notEqual(plain.category, 'electrical');
+  assert.equal(rulesTriage({ ...req, reopened: { at: 'x', reasons: [] }, triage: { issue_tag: 'in_unit_washer_dryer' } }).category, 'electrical');
 });

@@ -1,6 +1,18 @@
 // "Rules only" baseline: a keyword classifier with no AI. It is the "before" in the
 // before/after comparison, and lets the app run offline with no key and no login.
 import { loadData } from './data.js';
+import { safetyScan } from './rules.js';
+
+// Safety-net rule -> issue type. Used only when a request is reopened after the manager's decision
+// (src/followup.js): the type picks the technician (gas and electrical need a licensed one), so it must
+// come from the hazard, not from whichever keyword happens to be longest. There is no issue type for
+// water in the electrical panel; the closest electrical one is used and the summary names the panel.
+const RULE_TAG = {
+  gas: 'gas_smell', 'gas-es': 'gas_smell', fire: 'fire_smoke', co: 'co_alarm_sounding', sparks: 'sparking_outlet',
+  burning: 'burning_smell_electrical', wires: 'exposed_wiring', 'water-electric': 'water_in_light_fixture',
+  'water-panel': 'water_in_light_fixture', flood: 'burst_pipe_flooding', sewage: 'sewage_backup', ceiling: 'ceiling_sagging',
+  entrapment: 'elevator_entrapment', 'smoke-alarm-off': 'smoke_detector_missing_inoperable',
+};
 
 const KEYWORDS = {
   gas_smell: ['gas', 'rotten egg', 'sulfur', 'sulphur'],
@@ -107,6 +119,20 @@ export function rulesTriage(req) {
       }
     }
   }
+  // Reopened by a hazard the keywords did not see as one (e.g. "water dripping into the breaker box" on a
+  // dryer request reads as "Dripping faucet"): triage it as the hazard and keep the original problem as
+  // "also mentioned".
+  let hazard = null;
+  if (req.reopened && !(best && best.def.safety_critical)) {
+    const latest = (req.conversation || []).filter((m) => m.role === 'tenant').at(-1)?.text || '';
+    const hit = safetyScan(latest).find((h) => tagIndex[RULE_TAG[h.id]]);
+    if (hit) {
+      const tag = RULE_TAG[hit.id];
+      const was = req.triage?.issue_tag;
+      hazard = { label: hit.label, secondary: was && was !== tag && tagIndex[was] ? [was] : [] };
+      best = { tag, def: tagIndex[tag], score: Infinity };
+    }
+  }
   const words = text.split(/\s+/).filter(Boolean).length;
   const tenantTurns = (req.conversation || []).filter((m) => m.role === 'tenant').length;
   // Ask only on the first message. After the tenant has answered, decide; low confidence goes to the manager.
@@ -118,14 +144,14 @@ export function rulesTriage(req) {
     followup_questions: vague ? ['Can you tell us exactly where the problem is and how bad it is?', 'When did it start, and is it still happening?'] : [],
     category: def.category,
     issue_tag: tag,
-    secondary_tags: [],
+    secondary_tags: hazard ? hazard.secondary : [],
     priority: def.default_priority || 'P3',
     guideline_ref: def.guideline_ref || 'Default priority for this issue type',
     safety_critical: Boolean(def.safety_critical),
-    safety_reasons: def.safety_critical ? [`Keyword match: ${def.label || tag}`] : [],
+    safety_reasons: hazard ? [`Safety check after the decision: ${hazard.label}`] : def.safety_critical ? [`Keyword match: ${def.label || tag}`] : [],
     confidence: best ? 0.7 : 0.3,
-    summary: best ? `${def.label || tag} in unit ${req.unit}` : `Unclear request from unit ${req.unit}`,
-    reasoning: best ? `Keyword rules matched "${tag}" and applied its default priority.` : 'No keyword matched.',
+    summary: hazard ? `${hazard.label} in unit ${req.unit}` : best ? `${def.label || tag} in unit ${req.unit}` : `Unclear request from unit ${req.unit}`,
+    reasoning: hazard ? `Reopened after the manager's decision: the safety check found "${hazard.label}", so the keyword rules triage it as "${tag}".` : best ? `Keyword rules matched "${tag}" and applied its default priority.` : 'No keyword matched.',
     tenant_reply: vague ? 'Thanks — we need a little more detail before we can schedule this.' : 'Thanks, we received your request and the manager will review it shortly.',
     injection_suspected: false,
   };

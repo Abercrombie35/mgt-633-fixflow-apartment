@@ -3,3 +3,4 @@ results/state.json
 results/uploads/
 .env
 dist-web/
+.DS_Store
