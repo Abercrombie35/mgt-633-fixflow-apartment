@@ -91,22 +91,22 @@ We quote 89 to 93% fully correct, because identical builds differ by a few cases
 
 ## 4. What it costs
 
-All figures are from real runs, counted by Claude Code from the actual text sent and received, at Anthropic list prices.
+All figures are from real runs of the test bench, using the token counts and cost that Claude Code reported for each call, at Anthropic list prices.
 
 | | Value |
 |---|---|
 | Model calls (final run) | 146 for 120 requests (1.22 per request) |
 | Tokens per request | about 13,900 in (91% cache reads), about 900 out |
-| Cost per request | **$0.031** |
+| Cost per request | **$0.031** (a re-run on Dec 18 cost $0.038, so quote $0.03–0.04) |
 | Cost per fully-correct request | **$0.035** |
 | 100 requests a month | $3.08 |
 | 10,000 requests a month | $307.67 |
 | Average latency | 9.0 seconds |
-| A photo | about 1,000 extra input tokens; the two photo cases averaged about 25,000 input tokens and $0.07 per request because the photo also triggers a follow-up call |
+| A photo | about 1,200 extra input tokens. In the final run the two photo cases averaged about 25,000 input tokens and $0.07 per request, because Claude also asked a follow-up question on both (a second call). In the Dec 18 re-run it didn't, and each cost about $0.04. |
 
-**Compared with today.** At the assumed $3.50 per request of manager time, 100 requests cost about $350 and 10,000 cost about $35,000. FixFlow does not remove the manager's work: she still reads and approves each draft. If review takes about one minute instead of six, the cost per request becomes about $0.61 ($0.58 of manager time plus $0.03 of model cost), which is a saving of about 80%. [TEAM: both the $35 an hour and the minutes are assumptions until the property-manager interview confirms or replaces them.]
+**Compared with today.** At the assumed $3.50 per request of manager time, 100 requests cost about $350 and 10,000 cost about $35,000. FixFlow does not remove the manager's work: she still reads and approves each draft. If review takes about one minute instead of six, the cost per request becomes about $0.61 ($0.58 of manager time plus $0.03 of model cost), which is a saving of about 83%. [TEAM: both the $35 an hour and the minutes are assumptions until the property-manager interview confirms or replaces them.]
 
-**Which model, and why.** Opus 5.5 at effort "low" is the default. On the first 50 cases Haiku 5.5 cost $0.0017 per request, about 24 times less, with the same 100% safety recall, but it got 80% fully correct against 90 to 94% for Opus and over-asked more (19%). For one building the difference is a few dollars a month, so accuracy wins; at 10,000 requests a month Haiku would save about $400. The Haiku run was made before the last fixes, so it is indicative, not a like-for-like comparison.
+**Which model, and why.** Opus 5.5 at effort "low" is the default. On the first 50 cases Haiku 5.5 cost $0.0017 per request, 22 to 24 times less, with the same 100% safety recall. But it got 80% fully correct against 90 to 94% for Opus, and it over-asked more (19% against 5 to 7%). For one building the difference is a few dollars a month, so accuracy wins. At 10,000 requests a month, Haiku would save about $290 (Opus about $308, Haiku about $17). The Haiku run was made before the last fixes, so it is indicative, not a like-for-like comparison.
 
 ---
 
