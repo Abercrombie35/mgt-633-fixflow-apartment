@@ -162,7 +162,6 @@ All figures are from real runs, counted by Claude Code from the actual text sent
 - No real property manager has used it yet. [TEAM: add the interview findings or the tester's time and notes.]
 - Over-asking (13%), one pattern false alarm, and run-to-run variation of one or two cases.
 - After-hours calls and texts are simulated and logged, not sent.
-- The manager cannot reopen a request from the app; only a tenant's hazard words can (issue #24).
 
 **Launch plan (what it would take to make this real).**
 - *Hosting:* a small Node server (about $7 to $25 a month) and a managed Postgres database (about $15 a month).

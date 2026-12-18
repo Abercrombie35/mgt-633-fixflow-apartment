@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { triageRequest } from '../src/triage.js';
-import { handleTenantMessage, completeRequest, markRead, SAFETY_LINE, applyDecision } from '../src/followup.js';
+import { handleTenantMessage, completeRequest, markRead, SAFETY_LINE, applyDecision, reopenRequest, REOPENED_BY_MANAGER } from '../src/followup.js';
 
 const settings = { provider: 'rules', model: 'keyword-rules', effort: 'low', prompt_version: 'v2' };
 const NOW = '2026-12-11T17:00:00-05:00';
@@ -141,4 +141,60 @@ test('a P1 draft is protected even if the triage says otherwise (issue #27)', as
   const r = await drafted(ROUTINE_TEXT);
   r.work_order = { ...r.work_order, priority: 'P1' }; // e.g. an earlier edit raised the draft
   assert.equal(applyDecision(r, { action: 'approve', work_order: { priority: 'P4' } }, NOW).code, 400);
+});
+
+// Issue #24: the manager can reopen a decided request, e.g. after reading a message the keyword check missed.
+const MISSED = 'The panel in the closet is making a popping noise and the lights keep going out.';
+
+test('manager reopen after approval: needs a note, keeps the old decision, back under "Needs you now" with a draft', async () => {
+  const r = await approved();
+  const out = await handleTenantMessage(r, MISSED, { settings, now: NOW });
+  assert.equal(out.action, 'recorded', 'the keyword check does not flag this wording');
+  assert.deepEqual(await reopenRequest(r, { note: '  ', now: NOW, settings }), { code: 400, error: 'Reopening needs a note explaining why.' });
+  assert.equal(r.status, 'approved', 'nothing changes without a note');
+
+  const LATER = '2026-12-11T18:30:00-05:00';
+  assert.equal(await reopenRequest(r, { note: 'Called the tenant: the panel sounds like it is arcing. Sending an electrician.', now: LATER, settings }), null);
+  assert.equal(r.status, 'escalated');
+  assert.equal(r.decision, undefined);
+  assert.equal(r.decision_history.length, 1);
+  assert.equal(r.decision_history[0].status, 'approved');
+  assert.equal(r.decision_history[0].work_order_status, 'approved');
+  assert.equal(r.work_order.status, 'draft', 'nothing stays dispatched without a new approval');
+  assert.deepEqual({ by: r.reopened.by, from: r.reopened.from_status, at: r.reopened.at }, { by: 'manager', from: 'approved', at: LATER });
+  assert.match(r.reopened.note, /arcing/);
+  assert.match(r.checks.escalation_reasons[0], /^Reopened by the manager after the decision: Called the tenant/);
+  assert.equal(r.new_tenant_message_after_decision, false, 'the message that prompted it counts as read');
+  assert.ok(r.conversation.some((m) => m.role === 'manager' && m.text === REOPENED_BY_MANAGER), 'the tenant is told');
+  assert.ok(!r.conversation.some((m) => /arcing/.test(m.text)), 'the manager\'s note is not posted to the tenant');
+});
+
+test('manager reopen works after completion and after rejection; an open request gives 409', async () => {
+  const done = await approved();
+  completeRequest(done, { now: NOW });
+  assert.equal(await reopenRequest(done, { note: 'The leak is back, tenant called.', now: NOW, settings }), null);
+  assert.equal(done.status, 'escalated');
+  assert.equal(done.reopened.from_status, 'completed');
+  assert.match(done.checks.escalation_reasons[0], /after the job was done/);
+
+  const rejected = await approved();
+  delete rejected.decision; rejected.status = 'awaiting_approval'; rejected.work_order.status = 'draft';
+  assert.equal(applyDecision(rejected, { action: 'reject', note: 'Tenant damage.' }, NOW), null);
+  assert.equal(await reopenRequest(rejected, { note: 'Rejected by mistake.', now: NOW, settings }), null);
+  assert.equal(rejected.status, 'escalated');
+  assert.equal(rejected.decision_history.at(-1).action, 'reject');
+
+  assert.equal((await reopenRequest(rejected, { note: 'Again.', now: NOW, settings })).code, 409, 'already open');
+});
+
+test('a reopened request stays escalated when the tenant writes again, until the manager decides again', async () => {
+  const r = await approved();
+  await reopenRequest(r, { note: 'Tenant called about sparks.', now: NOW, settings });
+  const out = await handleTenantMessage(r, 'Thanks. It is the cabinet under the sink.', { settings, now: NOW });
+  assert.equal(out.action, 'retriaged');
+  assert.equal(r.status, 'escalated', 'a calm re-triage does not drop it from "Needs you now"');
+  assert.match(r.checks.escalation_reasons[0], /^Reopened by the manager/);
+  assert.equal(applyDecision(r, { action: 'approve' }, NOW), null);
+  assert.equal(r.status, 'approved');
+  assert.equal(r.work_order.status, 'approved');
 });

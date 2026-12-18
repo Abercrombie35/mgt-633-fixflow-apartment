@@ -257,6 +257,41 @@ test('the Action never overrides the manager, and starts over if the ticket chan
   assert.equal(final.conversation.at(-1).text, ROUTINE.tenant_reply);
 });
 
+// Issue #24: the manager reopens a decided ticket.
+test('the manager reopens a done ticket: passcode and note needed, the issue reopens and Claude runs again', async () => {
+  const { gh, call, create } = site({ now: DAY });
+  const r = (await create('214', 'The cabinet door under my sink came off its hinge.')).body;
+  await call('POST', { op: 'decision' }, { id: r.id, action: 'approve' }, { manager: true });
+  await call('POST', { op: 'complete' }, { id: r.id }, { manager: true });
+  assert.equal(issueOf(gh, r.id).state, 'closed');
+  issueOf(gh, r.id).labels = issueOf(gh, r.id).labels.filter((l) => l !== LABELS.needsAi); // earlier Claude run finished
+
+  assert.equal((await call('POST', { op: 'reopen' }, { id: r.id, note: 'Hinge fell off again.' })).status, 401, 'needs the passcode');
+  assert.equal((await call('POST', { op: 'reopen' }, { id: r.id }, { manager: true })).status, 400, 'needs a note');
+  const before = gh.events.filter((e) => e.label === LABELS.needsAi).length;
+  const res = await call('POST', { op: 'reopen' }, { id: r.id, note: 'Hinge fell off again, tenant called.' }, { manager: true });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.status, 'escalated');
+  assert.equal(res.body.reopened.by, 'manager');
+  assert.equal(res.body.work_order.status, 'draft');
+  assert.equal(issueOf(gh, r.id).state, 'open', 'the closed issue is reopened');
+  assert.ok(labelsOf(gh, r.id).includes('status:escalated'));
+  assert.equal(gh.events.filter((e) => e.label === LABELS.needsAi).length, before + 1, 'a new Claude run starts');
+  assert.equal((await call('POST', { op: 'reopen' }, { id: r.id, note: 'again' }, { manager: true })).status, 409);
+});
+
+test('after a manager reopen, Claude\'s re-triage cannot drop the ticket out of "Needs you now"', { skip: !FAKE_AI_SUPPORTED }, async (t) => {
+  const settings = await useFakeAi(t, ROUTINE);
+  const { gh, r, run, call } = await fileTicket('The cabinet door under my sink came off its hinge.');
+  await call('POST', { op: 'decision' }, { id: r.id, action: 'approve' }, { manager: true });
+  await call('POST', { op: 'reopen' }, { id: r.id, note: 'Tenant called: the panel behind the cabinet is popping.' }, { manager: true });
+  assert.equal((await run(settings)).result, 'triaged', 'Claude calls it a routine cabinet door');
+  const after = requestFromIssue(issueOf(gh, r.id));
+  assert.equal(after.triage.priority, 'P4');
+  assert.equal(after.status, 'escalated', 'still with the manager');
+  assert.match(after.checks.escalation_reasons[0], /^Reopened by the manager/);
+});
+
 test('a long conversation still fits in one issue', () => {
   const long = 'x'.repeat(4000);
   const r = { id: 'GH-1', unit: '214', text: long, status: 'needs_info', rev: 3, conversation: Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? 'agent' : 'tenant', text: long, at: DAY })) };
@@ -371,4 +406,17 @@ test('the online demo sends tenant requests to live tickets and shows them to th
   assert.equal(issueOf(gh, 'GH-1').state, 'closed');
   assert.equal(prompts.length, 1);
   assert.equal((await call('GET', { op: 'list' }, {}, { manager: true })).body[0].status, 'completed');
+
+  // Issue #24: the manager reopens it from the demo page (live ticket), and a recorded-week request too.
+  const reopened = await api('/api/requests/GH-1/reopen', { note: 'Tenant called: the door fell off again.' });
+  assert.equal(reopened.status, 200, JSON.stringify(reopened.body));
+  assert.equal(reopened.body.status, 'escalated');
+  assert.equal(issueOf(gh, 'GH-1').state, 'open');
+  const local = before.find((r) => r.status === 'awaiting_approval' && r.work_order);
+  assert.equal((await api(`/api/requests/${local.id}/reopen`, { note: 'x' })).status, 409, 'not decided yet');
+  assert.equal((await api(`/api/requests/${local.id}/decision`, { action: 'approve' })).status, 200);
+  const localRe = await api(`/api/requests/${local.id}/reopen`, { note: 'Tenant called back.' });
+  assert.equal(localRe.status, 200, JSON.stringify(localRe.body));
+  assert.equal(localRe.body.status, 'escalated');
+  assert.equal(localRe.body.reopened.by, 'manager');
 });
