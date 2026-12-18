@@ -16,7 +16,7 @@ export const SAFETY_RULES = [
   { id: 'fire', label: 'Fire or smoke', re: /\b(on fire|caught fire|flames?|fire\b(?!\s*(truck|escape|alarm|extinguisher|drill|door|place|fighters?|department|dept|station|works|pit|hydrant|code|insurance))|smoke (is )?(coming|pouring|filling)|smell(s|ing)? smoke|smoking outlet|incendio|humo)/i },
   { id: 'co', label: 'Carbon monoxide alarm', re: /\b(carbon monoxide|co (alarm|detector)|co2? detector (is )?(going off|beeping)|monóxido)\b/i },
   { id: 'sparks', label: 'Sparking or arcing electrical', re: /\b(spark(s|ed|ing)?\b|arc(ing|ed)\b|popp?ed and (smok|spark|went dark|the plate|the wall)|zapped|(got|gave|giving) (me |him |her |us )?(a )?shock|shocked me|electrocut)/i },
-  { id: 'burning', label: 'Burning smell / hot electrical', re: /\b(burning (smell|plastic|rubber)|smells? (like )?burn|melt(ed|ing) (plug|outlet|wire)|(outlet|plate|switch|wall|cover)[^.]{0,30}\b(hot|warm|scorch|black|melt)|(outlet|plug|socket|switch|panel|breaker box)[^.]{0,40}\b(buzz\w*|crackl\w*|sizzl\w*)|(buzz\w*|crackl\w*|sizzl\w*)[^.]{0,30}\b(outlet|plug|socket|switch|panel))/i },
+  { id: 'burning', label: 'Burning smell / hot electrical', re: /\b(burning (smell|plastic|rubber)|smells? (like )?burn(?!(t|ed) (toast|bread|popcorn|food|dinner|lunch|breakfast|rice|cookies?|pizza|bacon|eggs?|coffee|pan|pot)\b)|melt(ed|ing) (plug|outlet|wire)|(outlet|plate|switch|wall|cover)[^.]{0,30}\b(hot|warm|scorch|black|melt)|(outlet|plug|socket|switch|panel|breaker box)[^.]{0,40}\b(buzz\w*|crackl\w*|sizzl\w*)|(buzz\w*|crackl\w*|sizzl\w*)[^.]{0,30}\b(outlet|plug|socket|switch|panel))/i },
   { id: 'wires', label: 'Exposed wiring', re: /\b(exposed|bare|hanging|loose live)\s+wir(e|es|ing)\b/i },
   { id: 'water-electric', label: 'Water near electrical fixture', re: /\b(water|dripping|leak\w*)[^.]{0,50}\b(light fixture|ceiling light|the light|outlet|fuse|panel|socket)|\b(light|fixture|outlet)[^.]{0,30}\b(water|dripping|leak)|\b(coming|dripping|leaking|pouring|running)\s+(out\s+of|from|through|into)\s+(the\s+|my\s+)?(ceiling\s+)?(light|lights|fixture|lamp|outlet|socket|switch|fan)\b/i },
   { id: 'flood', label: 'Active flooding / burst pipe', re: /\b(flood(ing|ed)?\b(?!\s*(light|lamp|insurance|zone))|(pipe|line|hose)\s+(has\s+|just\s+)?burst|burst\s+(pipe|line|hose)|water\s+(is\s+)?(pouring|gushing|spraying|shooting)|(pouring|gushing|spraying|shooting)\s+(out|from|through|everywhere|water)|water everywhere|inches of water|inundad)/i },
@@ -233,6 +233,7 @@ const INSTRUCTIONS = {
   smoke_alarm: 'A working smoke alarm is required by safety codes. Please don’t leave the unit without one; we will send someone to fix or replace it promptly. Our manager has been alerted.',
   generic: 'Our manager has been alerted and will contact you shortly.',
 };
+const CO_LINE = 'If anyone feels dizzy, sick or has a headache, get everyone outside to fresh air and call 911.';
 const BY_TAG = {
   gas_smell: 'gas', fire_smoke: 'fire', co_alarm_sounding: 'co', sparking_outlet: 'electrical', burning_smell_electrical: 'electrical',
   exposed_wiring: 'electrical', water_in_light_fixture: 'water_electric', burst_pipe_flooding: 'water', sewage_backup: 'sewage',
@@ -257,7 +258,7 @@ export function strip911(text) {
 
 export function safetyInstructions(issueTag, ruleIds = []) {
   // Water in the panel comes first: the usual advice ("switch off that circuit at your breaker panel") is unsafe there.
-  if (ruleIds.includes('water-panel')) return INSTRUCTIONS.water_panel;
-  const key = BY_TAG[issueTag] || ruleIds.map((r) => BY_RULE[r]).find(Boolean) || 'generic';
-  return INSTRUCTIONS[key];
+  const key = ruleIds.includes('water-panel') ? 'water_panel' : BY_TAG[issueTag] || ruleIds.map((r) => BY_RULE[r]).find(Boolean) || 'generic';
+  // Only one set of steps is chosen (gas wins over CO), so possible CO symptoms get their own line too.
+  return ruleIds.includes('co') && key !== 'co' ? `${INSTRUCTIONS[key]} ${CO_LINE}` : INSTRUCTIONS[key];
 }

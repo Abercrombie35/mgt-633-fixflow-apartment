@@ -35,7 +35,7 @@ Then open the **⋯** menu and click **Load this week's requests** (120) to fill
 
 | Provider | What you need | Notes |
 |---|---|---|
-| `claude-cli` — Claude Code on your own login | Claude Code installed and logged in (`claude` works in your terminal) | Fine for a prototype and demo on your own laptop. Not a launch. Photos are not sent in this mode (only their text description). |
+| `claude-cli` — Claude Code on your own login | Claude Code installed and logged in (`claude` works in your terminal) | Fine for a prototype and demo on your own laptop. Not a launch. Photos sent with a new request are analyzed too. |
 | `anthropic` — your own API key | `export ANTHROPIC_API_KEY=...` in the terminal **before** `npm start` (or run `ant auth login`) | Optional and at your own cost: set a spending limit in the Anthropic Console. The key stays on the server and is never sent to the browser. Photos are analyzed. |
 | `rules` — no AI | nothing | Keyword baseline used for the before/after comparison and offline demos. |
 

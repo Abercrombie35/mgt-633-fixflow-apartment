@@ -97,7 +97,8 @@
 | 7 | Cost section for the report: per request, per correct answer, at 100 and 10,000 uses a month, against manager time today (include a cautious review-time case) | Numbers exist in `results/runs/opus55-v3-72-final.md`; the comparison with today's cost is still to write |
 | 8 | Update `RESULTS.md`, `SPEC.md` (50 → 120 cases) and keep both READMEs identical | Open |
 | 9 | Record the 5-minute video (done); every member runs the build once; contribution forms and reflections | Open |
-| 10 | Hazard messages sent after a decision were recorded as routine (#23); a manager reopen action (#24) | #23 in progress; #24 open |
+| 10 | Hazard messages sent after a decision were recorded as routine (#23); a manager reopen action (#24) | #23 merged (#26); #24 open |
+| 11 | Follow-ups from testing #23 (#28): "smells like burnt toast" no longer counts as a burning-electrical hazard; gas and possible-CO messages get the CO advice too; a request reopened under the keyword rules takes its issue type from the hazard (so the right licensed technician is recommended) and keeps the original problem as "also mentioned"; README photo line corrected | In review (#28). Known limit: there is no issue type for water in the electrical panel, so the work-order title reads "Water in / dripping from light fixture" while the summary names the panel |
 
 ## 7. Cost model (fill from real runs — see `results/runs/*.md`)
 
