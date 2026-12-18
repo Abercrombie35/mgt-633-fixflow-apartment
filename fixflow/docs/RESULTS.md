@@ -262,7 +262,7 @@ Found and fixed:
 2. **False alarms from everyday words** ("toy fire truck", "pouring rain", "fire escape", "balloon burst", "dog poop in hallway") forced P1 with "leave now, call 911". The fire, flood and sewage patterns were tightened; unit tests cover both the false alarms and the real hazards.
 3. **Wrong canned safety instructions** (a missing smoke detector got "if there is fire, leave now"). Instructions are now chosen by exact issue type.
 4. **A tenant reply re-opened an approved work order.** Replies after a decision are now recorded for the manager without re-triage.
-5. **Manager edits weren't validated** (bad priority, bad date, re-deciding, assigning the elevator vendor to a faucet). Now validated; rejecting an emergency requires a note.
+5. **Manager edits weren't validated** (bad priority, bad date, re-deciding, assigning the elevator vendor to a faucet). Now validated; rejecting an emergency requires a note. (Dec 18, issue #27: so does approving an emergency at a lower priority, which had no check; the change is recorded with the note.)
 6. **Tenant name / closing-tag tricks** could put text outside the data tags. Tenant-controlled fields are now sanitized and the name is scanned for injection too.
 
 The keyword-rules baseline after tightening still catches 10 of 12 safety cases on its own, and the final Claude run kept 100% safety recall with 0% over-escalation.

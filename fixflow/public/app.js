@@ -563,6 +563,11 @@ function renderRequest(root, r) {
     root.append(h('div', { class: 'callout callout-grey' }, icon('x'),
       h('div', null, h('h2', null, 'Rejected'), h('p', { class: 'small' }, r.decision?.note ? `Note: ${r.decision.note}` : 'No work order was dispatched.'))));
   }
+  const pc = r.decision?.priority_change;
+  if (pc) {
+    root.append(h('p', { class: 'small', style: { marginTop: '10px' } }, h('b', null, `Priority ${prank(pc.to) > prank(pc.from) ? 'lowered' : 'raised'} by the manager: ${pc.from} to ${pc.to}. `),
+      r.decision.note ? `Note: ${r.decision.note}` : 'No note.'));
+  }
   if (c.photo_mismatch) {
     root.append(h('div', { class: 'callout callout-amber' }, icon('alert'),
       h('div', null, h('h2', null, 'The photo and the words disagree'), h('p', { class: 'small' }, c.photo_mismatch),
@@ -718,7 +723,7 @@ function workOrderCard(r, root, decided) {
     due_by: h('input', { class: 'input', type: 'datetime-local', id: uid('due'), value: toLocalInput(wo.due_by), disabled: decided }),
     technician_id: h('select', { class: 'select', id: uid('tech'), disabled: decided }, [...techOpts].map(([id, label]) => h('option', { value: id, selected: id === curTech }, label))),
     access_notes: h('textarea', { class: 'textarea', id: uid('access'), rows: '2', style: { minHeight: '64px' }, disabled: decided }),
-    note: h('textarea', { class: 'textarea', id: uid('note'), rows: '2', style: { minHeight: '64px' }, placeholder: 'Optional. Required if you reject an emergency.', disabled: decided }),
+    note: h('textarea', { class: 'textarea', id: uid('note'), rows: '2', style: { minHeight: '64px' }, placeholder: 'Optional. Required if you reject an emergency or lower its priority.', disabled: decided }),
   };
   f.description.value = wo.description || '';
   f.access_notes.value = wo.access_notes || '';
@@ -729,6 +734,13 @@ function workOrderCard(r, root, decided) {
   async function decide(action) {
     const body = { action, note: f.note.value.trim() || undefined };
     if (action === 'approve') {
+      // Same rule as the server (issue #27): lowering an emergency needs a reason.
+      const before = [r.triage?.priority, wo.priority].filter((p) => PRIORITIES[p]).sort((a, b) => prank(a) - prank(b))[0];
+      if (before && prank(f.priority.value) > prank(before) && (before === 'P1' || r.triage?.safety_critical) && !body.note) {
+        toast('Add a note to lower this emergency', `Say why it can go from ${before} to ${f.priority.value}. The note is kept with the work order.`, 'error', 6000);
+        f.note.focus();
+        return;
+      }
       body.technician_id = f.technician_id.value || undefined;
       body.work_order = {
         title: f.title.value.trim(), description: f.description.value, priority: f.priority.value,

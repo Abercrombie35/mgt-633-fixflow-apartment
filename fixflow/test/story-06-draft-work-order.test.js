@@ -80,3 +80,15 @@ test('rejecting an emergency needs a note explaining why', async (t) => {
   assert.equal((await app.post(`/api/requests/${r.id}/decision`, { action: 'reject' })).status, 400);
   assert.equal((await app.post(`/api/requests/${r.id}/decision`, { action: 'reject', note: 'Gas company already on site.' })).status, 200);
 });
+
+test('lowering an emergency when approving needs a note, over the API (issue #27)', async (t) => {
+  const app = await startServer(t);
+  const r = (await app.post('/api/requests', { unit: '611', tenant_name: 'Jane Doe', text: 'Strong gas smell by the stove.' })).body;
+  assert.equal(r.triage.priority, 'P1');
+  const silent = await app.post(`/api/requests/${r.id}/decision`, { action: 'approve', work_order: { priority: 'P4' } });
+  assert.equal(silent.status, 400);
+  const ok = await app.post(`/api/requests/${r.id}/decision`, { action: 'approve', work_order: { priority: 'P3' }, note: 'Gas company checked: burner valve only.' });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.body.decision.priority_change, { from: 'P1', to: 'P3' });
+  assert.equal(ok.body.triage.priority, 'P1');
+});
