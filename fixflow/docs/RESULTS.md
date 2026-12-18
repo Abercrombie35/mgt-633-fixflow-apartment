@@ -61,6 +61,17 @@ Every miss left on the new cases is a follow-up judgment call. The keyword rules
 
 The r1 misses that were not follow-up calls (C77 sewer smell escalated as sewage, C110 "like 60 in there" not treated as below 64°F, C114 door handle filed as Other, C82 ants marked urgent) were each fixed with a rule in code or the guidelines before r2. Between r2 and the final run we moved three batch-3 cases to other units because, by accident, they formed fake building patterns; one move made a new one (three unrelated heating reports on floor 6), which shows as the single pattern false alarm in the final run (5/5 planted patterns found, precision 83%).
 
+## Dec 17: a gap found by manual testing (issue #23)
+
+The test bench scores the first triage and the tenant's answer to a follow-up question. It never sends a message **after** the manager has decided, and on that path only the code safety net decides; Claude is not asked. Testing it by hand in the app (R-1048, a gas stove burner, and R-1018, a dryer) found five wordings the net did not know, each recorded as routine with "Your repair is still booked":
+- "There's a hissing sound behind the oven and I keep getting a headache." (guideline P1-d: possible CO symptoms)
+- "Water is dripping into the breaker box in the hallway closet."
+- "The oven is smoking badly and the kitchen is filling up."
+- "The heater smells like it's burning and there's a haze in the room."
+- "My son is inside the elevator and the doors won't open."
+
+Fixed in code (`src/rules.js`): new patterns for these, with tests for each and for ten harmless look-alikes (radiator hiss, a neighbor's cigarette smoke, a slow elevator). Water in the panel gets its own safety instructions, because the usual advice ("switch off that circuit at your breaker panel") is unsafe there. Every reply to a message the net does not flag now ends with the 911 and 24-hour line, so a wording we have not thought of still tells the tenant what to do. The new patterns match none of the 120 test cases or their follow-up answers, so the results above are unchanged. Still open: the manager has no way to reopen a request (#24).
+
 ## Earlier headline (December 6, 72 cases)
 
 | Run | Cases | Fully correct (all 5 fields) | Priority | Escalation | Safety recall | Patterns found / false alarms | Cost / request |
