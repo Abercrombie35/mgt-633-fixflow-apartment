@@ -7,6 +7,17 @@ There are now **120 test cases in three batches**, each written and labeled befo
 - **Batch 2, C51–C72** (Dec 6): added after the professor's feedback. See "The professor's seven points" below.
 - **Batch 3, C73–C120** (Dec 7): real-world tenant wording. See the next section.
 
+## Dec 18–19: re-run on Opus 5.5, and Sonnet 5.5 for live tickets
+
+Same 120 cases, same code (prompt v2, effort low), graded the same way:
+
+| Run | Fully correct | By batch | Safety cases to the manager | Over-escalation | Cost per request | Avg latency |
+|---|---|---|---|---|---|---|
+| Opus 5.5 (`opus55-v4-120-rerun-dec18`) | 113/120 (94%) | 47/50, 22/22, 44/48 | 23/23 | 0% | $0.038 | 8.0 s |
+| Sonnet 5.5 (`sonnet55-v4-120-dec19`) | 103/120 (86%) | 44/50, 20/22, 39/48 | 22/23 | 1% | $0.019 | 6.3 s |
+
+All 7 Opus misses are extra follow-up questions. Sonnet's 17 misses are mostly follow-up calls too, plus: **C95 missed as a safety case** (an overheating dryer with lint behind it and the vent hose off; Sonnet said P3 and the keyword safety net has no word for it), C25 rated P1 instead of P2, C85 escalated when it shouldn't have been, two category slips (C90, C116) and three extra pattern false alarms. Both used about 11,900 tokens per Claude call. Live tickets run on Sonnet 5.5 by the team's choice, to halve the cost; `FIXFLOW_MODEL` switches them back to Opus.
+
 ## Dec 7: real-world wording, more categories, short replies
 
 **Why.** sasank's feedback: the app can't just handle one issue, it has to categorise the way real tenants actually write. We studied how tenants describe problems and what landlords actually receive, then wrote 48 new cases in that style (inspired by, never copied from, real posts).

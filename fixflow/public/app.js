@@ -344,6 +344,7 @@ function requestRow(r, opts = {}) {
         r.live ? h('span', { class: 'chip chip-blue' }, 'Live ticket') : null,
         r.live && r.ai_pending ? h('span', { class: 'chip chip-amber' }, 'Claude reviewing…') : null,
         r.live && r.ai_failed ? h('span', { class: 'chip chip-red' }, 'Claude failed: code triage kept') : null,
+        r.live && r.ai_budget ? h('span', { class: 'chip chip-amber' }, 'Claude budget used up: code triage kept') : null,
         r.new_tenant_message_after_decision ? h('span', { class: 'chip chip-blue' }, 'New message from tenant') : null,
         r.reopened && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, r.reopened.by === 'manager' ? 'Reopened by manager' : 'Reopened by tenant') : null,
         r.after_hours && r.status === 'escalated' ? h('span', { class: 'chip chip-red' }, r.after_hours.technician_phoned === false ? 'After hours: no tech on call' : 'After hours: on-call phoned') : null,
@@ -546,6 +547,7 @@ function renderRequest(root, r) {
         h('span', { class: 'faint' }, r.id + (r.source_case_id ? ` · test case ${r.source_case_id}` : '') + (r.live ? ` · GitHub issue #${r.issue_number}` : ''))),
       r.live ? h('p', { class: 'small muted' }, r.ai_pending ? 'Live ticket. Claude is reviewing it in the cloud; reload in about a minute for its triage. What you see now is the instant triage by code.'
         : r.ai_failed ? `Live ticket. Claude could not triage it (${r.ai_error || 'see the GitHub issue'}), so the instant triage by code is shown.`
+          : r.ai_budget ? 'Live ticket. This month\'s Claude token budget is used up, so Claude was not run and the instant triage by code is shown. Review it as usual.'
           : `Live ticket, triaged by ${r.llm?.provider === 'claude-cli' ? 'Claude' : 'code'}.`) : null,
       h('div', { class: 'd-badges' }, prioBadge(t.priority), stateLabel(r.status),
         t.safety_critical ? h('span', { class: 'chip chip-red' }, icon('shield'), 'Safety-critical') : null,
@@ -1096,7 +1098,7 @@ function renderTenantChat(body) {
   });
   if (!r.pending && t.tenant_reply && !conv.some((m) => m.role === 'agent')) chat.append(msgBubble({ role: 'agent', text: t.tenant_reply }));
   if (!r.pending && r.live) {
-    const note = r.ai_pending ? 'Claude is reviewing your request now. Its reply will appear here in about a minute.' : r.ai_failed ? 'Claude could not review this request, so the reply above came from our safety rules. The building manager has it.' : '';
+    const note = r.ai_pending ? 'Claude is reviewing your request now. Its reply will appear here in about a minute.' : r.ai_failed || r.ai_budget ? 'Claude could not review this request, so the reply above came from our safety rules. The building manager has it.' : '';
     if (note) chat.append(h('p', { class: 'small muted', role: 'status', style: { textAlign: 'center', margin: '4px 0' } }, note));
     if (r.ai_pending) pollLiveTicket(body, r);
   } else if (!r.pending && r.llm?.provider === 'rules') chat.append(h('p', { class: 'small muted', style: { textAlign: 'center', margin: '4px 0' } }, 'These replies come from simple keyword rules, because Claude is not connected right now. The building manager still reviews every request.'));

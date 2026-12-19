@@ -70,9 +70,9 @@ export async function handleTickets(req, { env = process.env, fetchImpl, now = (
   async function save(r, { runAi = false } = {}) {
     r.rev = (r.rev || 0) + 1;
     const keepPending = r.ai_pending && !runAi;
-    await gh.updateIssue(r.issue_number, issueFields(r, { needsAi: keepPending, aiFailed: r.ai_failed && !runAi, pending: keepPending || runAi }));
+    await gh.updateIssue(r.issue_number, issueFields(r, { needsAi: keepPending, aiFailed: r.ai_failed && !runAi, aiBudget: r.ai_budget && !runAi, pending: keepPending || runAi }));
     if (runAi) await gh.addLabels(r.issue_number, [LABELS.needsAi]);
-    return { ...r, ai_pending: keepPending || runAi, ai_failed: r.ai_failed && !runAi };
+    return { ...r, ai_pending: keepPending || runAi, ai_failed: r.ai_failed && !runAi, ai_budget: r.ai_budget && !runAi };
   }
   const tenantOwns = (r) => r && (manager || String(r.unit) === String(req.query?.unit ?? b.unit ?? '').trim());
 

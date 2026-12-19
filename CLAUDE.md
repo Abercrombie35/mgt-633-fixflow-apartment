@@ -22,7 +22,7 @@ FixFlow is an AI maintenance-triage app for a made-up apartment complex (MGT 633
 - Every push to `main` redeploys https://mgt-633-fixflow-apartment.vercel.app through Vercel's GitHub integration. There is nothing to run by hand.
 - Vercel runs `npm install` and `npm run build:web` in `fixflow/` and serves `fixflow/dist-web`. Before pushing changes to `public/`, `web/`, `src/` or `data/`, run `npm run build:web` and make sure it succeeds.
 - Without live-ticket settings the online demo has no server and no API key: new tenant requests fall back to the keyword rules, because Claude is only available when the page runs inside the Claude app.
-- With live tickets set up (README, "Live tickets on the online site"), new requests become GitHub issues and the Action triages them with Claude. The tokens (`CLAUDE_CODE_OAUTH_TOKEN` in GitHub, `FIXFLOW_GITHUB_TOKEN` and `MANAGER_PASSCODE` in Vercel) live only in those settings.
+- With live tickets set up (README, "Live tickets on the online site"), new requests become GitHub issues and the Action triages them with Claude Sonnet 5.5 (repository variable `FIXFLOW_MODEL`). It stops calling Claude once the month's tickets have used `FIXFLOW_MONTHLY_TOKEN_BUDGET` tokens (default 400,000) and labels later tickets `ai-budget`. The tokens (`CLAUDE_CODE_OAUTH_TOKEN` in GitHub, `FIXFLOW_GITHUB_TOKEN` and `MANAGER_PASSCODE` in Vercel) live only in those settings.
 - Issues labeled `fixflow-ticket` are tenant tickets: the issue text holds the ticket's data, so edit them through the site, not by hand. Closing one marks the job done.
 
 ## Rules

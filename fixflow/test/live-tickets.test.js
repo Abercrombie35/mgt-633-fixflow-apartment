@@ -9,8 +9,9 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { handleTickets } from '../src/live.js';
-import { issueFields, requestFromIssue, rateLimitReason, LABELS } from '../src/tickets.js';
-import { triageIssue } from '../scripts/triage-issue.mjs';
+import { issueFields, requestFromIssue, rateLimitReason, LABELS, tokensUsedInMonth, monthOf } from '../src/tickets.js';
+import { triageIssue, parseBudget, LIVE_MODEL, DEFAULT_MONTHLY_TOKEN_BUDGET } from '../scripts/triage-issue.mjs';
+import { readFileSync } from 'node:fs';
 import { fakeGitHub } from './helpers/fake-github.js';
 import { useFakeAi, FAKE_AI_SUPPORTED } from './helpers/fake-ai.js';
 
@@ -290,6 +291,63 @@ test('after a manager reopen, Claude\'s re-triage cannot drop the ticket out of 
   assert.equal(after.triage.priority, 'P4');
   assert.equal(after.status, 'escalated', 'still with the manager');
   assert.match(after.checks.escalation_reasons[0], /^Reopened by the manager/);
+});
+
+// ---- live model and the monthly Claude token budget ----
+
+test('live tickets use Sonnet 5.5 and a 400,000-token monthly budget unless repository variables say otherwise', () => {
+  assert.equal(LIVE_MODEL, 'claude-sonnet-5-5');
+  assert.equal(DEFAULT_MONTHLY_TOKEN_BUDGET, 400000);
+  assert.equal(parseBudget(undefined), 400000);
+  assert.equal(parseBudget(''), 400000);
+  assert.equal(parseBudget('250000'), 250000);
+  assert.equal(parseBudget('1,000,000'), 1000000);
+  assert.equal(parseBudget('unlimited'), Infinity);
+  assert.equal(parseBudget('lots'), 400000, 'an unreadable value falls back to the default, never to no limit');
+  const wf = readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'fixflow-triage.yml'), 'utf8');
+  assert.match(wf, /FIXFLOW_MODEL: \$\{\{ vars\.FIXFLOW_MODEL \|\| 'claude-sonnet-5-5' \}\}/);
+  assert.match(wf, /FIXFLOW_MONTHLY_TOKEN_BUDGET: \$\{\{ vars\.FIXFLOW_MONTHLY_TOKEN_BUDGET \|\| '400000' \}\}/);
+  assert.equal(monthOf(new Date('2026-12-31T23:30:00Z')), '2026-12');
+  assert.equal(tokensUsedInMonth([{ ai_usage: { '2026-11': 900, '2026-12': 100 } }, { ai_usage: { '2026-12': 50 } }, {}], '2026-12'), 150, 'only this month counts');
+});
+
+test('the Action records the tokens each Claude run used on the ticket, by month', { skip: !FAKE_AI_SUPPORTED }, async (t) => {
+  const settings = await useFakeAi(t, ROUTINE); // the stand-in reports 10 tokens in and 10 out
+  const { gh, r, run } = await fileTicket('The cabinet door under my sink came off its hinge.');
+  assert.equal((await run(settings, { budget: 400000, now: () => new Date(DAY) })).result, 'triaged');
+  assert.deepEqual(requestFromIssue(issueOf(gh, r.id)).ai_usage, { '2026-12': 20 });
+});
+
+test('once the month\'s token budget is used up, the Action keeps the code triage and does not run Claude; a new month starts fresh', { skip: !FAKE_AI_SUPPORTED }, async (t) => {
+  const settings = await useFakeAi(t, ROUTINE);
+  const s = site({ now: DAY });
+  const runFor = (r, now = DAY) => triageIssue({ number: r.issue_number, token: 'actions-token', repo: s.gh.repo, settings, fetchImpl: s.gh.fetch, log: () => {}, budget: 20, now: () => new Date(now) });
+  const a = (await s.create('214', 'The cabinet door under my sink came off its hinge.')).body;
+  assert.equal((await runFor(a)).result, 'triaged', 'the first ticket uses the whole budget (20 tokens)');
+
+  const b = (await s.create('305', 'The hinge on my hallway closet door squeaks when I open it.')).body;
+  const out = await runFor(b);
+  assert.equal(out.result, 'budget reached');
+  assert.equal(out.used, 20);
+  const issue = issueOf(s.gh, b.id);
+  assert.ok(issue.labels.includes(LABELS.aiBudget), 'labeled ai-budget');
+  assert.ok(!issue.labels.includes(LABELS.needsAi), 'needs-ai removed, so the Action stops');
+  const after = requestFromIssue(issue);
+  assert.equal(after.ai_budget, true);
+  assert.equal(after.llm.provider, 'rules', 'the instant code triage stays');
+  assert.ok(!after.ai_usage, 'no Claude tokens were spent on it');
+  assert.match(s.gh.comments.filter((c) => c.issue === issue.number).at(-1).body, /budget is used up\*\* \(20 of 20 tokens in 2026-12\)/);
+
+  // The label stays while the manager works on it...
+  assert.equal((await s.call('POST', { op: 'read' }, { id: b.id }, { manager: true })).status, 200);
+  assert.ok(issueOf(s.gh, b.id).labels.includes(LABELS.aiBudget));
+  // ...and when the tenant writes again in January, Claude runs on the new month's budget.
+  const reply = await s.call('POST', { op: 'reply' }, { id: b.id, unit: '305', text: 'It is the hallway closet, only the top hinge squeaks.' });
+  assert.equal(reply.body.ai_pending, true);
+  assert.equal((await runFor(b, '2027-01-05T10:00:00-05:00')).result, 'triaged');
+  const jan = requestFromIssue(issueOf(s.gh, b.id));
+  assert.equal(jan.ai_budget, false);
+  assert.deepEqual(jan.ai_usage, { '2027-01': 20 });
 });
 
 test('a long conversation still fits in one issue', () => {

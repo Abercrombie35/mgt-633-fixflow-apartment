@@ -41,7 +41,7 @@ Then open the **⋯** menu and click **Load this week's requests** (120) to fill
 
 **What we chose and why:** `claude-cli` for building, the demo and every recorded test run: it needs no API key, so there is no key to leak and no separate bill for a class prototype. A real launch would use `anthropic` with a key held on the server, because it analyzes photos and does not depend on one person's login. Either way the key is read from an environment variable, never committed and never sent to the browser.
 
-Defaults: model `claude-opus-5-5`, effort `low`, prompt `v2`. You can also set `FIXFLOW_PROVIDER`, `FIXFLOW_MODEL`, `FIXFLOW_EFFORT`, `PORT` as environment variables.
+Defaults: model `claude-opus-5-5`, effort `low`, prompt `v2` (live tickets on the online site use `claude-sonnet-5-5`; see below). You can also set `FIXFLOW_PROVIDER`, `FIXFLOW_MODEL`, `FIXFLOW_EFFORT`, `PORT` as environment variables.
 
 ## Live tickets on the online site
 
@@ -58,15 +58,19 @@ Defaults: model `claude-opus-5-5`, effort `low`, prompt `v2`. You can also set `
 With live tickets on, the Vercel site takes real requests and nobody has to run anything:
 
 1. A tenant submits a request on the site. The Vercel function `api/tickets.js` triages it at once with the code rules (safety net, technician, draft work order), so the tenant sees safety steps straight away, and files it as an issue in this repository labeled `fixflow-ticket`, `priority:…`, `category:…` and `status:…`.
-2. The site adds the `needs-ai` label. That starts the GitHub Action `.github/workflows/fixflow-triage.yml`, which runs FixFlow's triage with Claude (on a Claude subscription token, through Claude Code with every tool turned off) and writes the result back to the issue: new labels, the draft work order, and a comment. This takes about a minute. The code safety rules still apply, so Claude cannot lower a gas leak below P1.
+2. The site adds the `needs-ai` label. That starts the GitHub Action `.github/workflows/fixflow-triage.yml`, which runs FixFlow's triage with Claude (Claude Sonnet 5.5 by default, on a Claude subscription token, through Claude Code with every tool turned off) and writes the result back to the issue: new labels, the draft work order, and a comment. This takes about a minute. The code safety rules still apply, so Claude cannot lower a gas leak below P1.
 3. The manager signs in on the site with the manager passcode (**Manager sign-in** in the banner) and sees live tickets in the inbox next to the week's requests: approve, edit or reject the draft work order, then **Mark job done**, which closes the issue. Closing the issue on GitHub also marks the job done ("Close as not planned" marks it rejected).
 4. The tenant follows the request on **My requests** by entering their unit number. A reply that answers a follow-up question or reports a new hazard starts another Claude run.
 
-If Claude fails or the token is missing, the ticket keeps its code triage, gets the `ai-failed` label and a comment, and the run shows as failed on the Actions tab. Nothing is ever dispatched: work orders stay drafts until the manager approves them.
+If Claude fails or the token is missing, the ticket keeps its code triage, gets the `ai-failed` label and a comment, and the run shows as failed on the Actions tab.
+
+**Limits.** The Action stops calling Claude once the month's live tickets have used 400,000 Claude tokens (input, including cached input, plus output). Live tickets have used about 11,000 to 21,000 tokens per Claude run, so that is roughly 20 to 35 Claude reviews a month. After that, new tickets keep their instant code triage, get the `ai-budget` label and a comment, and the manager reviews them as usual; the count starts again on the 1st (UTC). It is a soft cap: tickets that arrive at the same moment can each pass the check, so a month can end slightly over. The site itself also limits new tickets to 30 an hour (5 per visitor) and 12 tenant messages per ticket.
+
+**Which model.** Live tickets use Claude Sonnet 5.5, which costs half as much per request as Opus 5.5 and uses about the same number of tokens. On the 120-case test bench (Dec 19, `sonnet55-v4-120-dec19`) Sonnet 5.5 got 103 of 120 fully correct (86%) and sent 22 of the 23 safety cases to the manager: it missed C95, an overheating dryer with lint behind it and the vent hose off, which it rated P3. Opus 5.5 got 113 of 120 (94%) and all 23 (`opus55-v4-120-rerun-dec18`). To switch live tickets back to Opus, set the repository variable `FIXFLOW_MODEL` to `claude-opus-5-5`. Nothing is ever dispatched: work orders stay drafts until the manager approves them.
 
 ### One-time setup (about 10 minutes)
 
-1. **Claude token for GitHub Actions.** On a computer with Claude Code, run `claude setup-token` and sign in with a Claude Pro or Max account. It prints a token that lasts one year. In this repository on GitHub go to **Settings → Secrets and variables → Actions → New repository secret**, name it `CLAUDE_CODE_OAUTH_TOKEN`, and paste the token. Optional: under the **Variables** tab add `FIXFLOW_MODEL` to pick another model.
+1. **Claude token for GitHub Actions.** On a computer with Claude Code, run `claude setup-token` and sign in with a Claude Pro, Max, Team or Enterprise account. It prints a token that lasts one year. In this repository on GitHub go to **Settings → Secrets and variables → Actions → New repository secret**, name it `CLAUDE_CODE_OAUTH_TOKEN`, and paste the token. Optional, under the **Variables** tab: `FIXFLOW_MODEL` picks another model (default `claude-sonnet-5-5`), and `FIXFLOW_MONTHLY_TOKEN_BUDGET` changes the monthly Claude token budget (default `400000`, or `unlimited`).
 2. **GitHub token for the website.** Signed in as the account that owns this repository, go to **GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Repository access: **Only select repositories** → this repository. Permissions: **Issues: Read and write** (nothing else). Copy the token. Fine-grained tokens only reach repositories the creating account owns, so a collaborator's token will not work.
 3. **Vercel settings.** In the Vercel project go to **Settings → Environment Variables** and add:
 
@@ -85,7 +89,7 @@ Notes:
 - Tokens live only in GitHub and Vercel settings, never in a file. To turn live tickets off, delete `FIXFLOW_GITHUB_TOKEN` in Vercel and redeploy.
 - The form is open to anyone, so it is rate-limited, and it tells tenants this is a class demo: the building is made up, nobody is dispatched, and they should not enter real personal information. Anyone who types a unit number can read that unit's live tickets.
 - Live tickets have no photo upload (the Claude token path reads text only).
-- Each ticket uses about a minute of GitHub Actions time (private repositories get a monthly allowance) and counts against the Claude subscription's usage limits.
+- Each ticket uses about a minute of GitHub Actions time (private repositories get a monthly allowance) and counts against the Claude subscription's usage limits and the monthly token budget above.
 
 ## Run the test bench
 

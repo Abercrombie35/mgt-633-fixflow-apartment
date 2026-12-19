@@ -4,7 +4,7 @@
 // (api/tickets.js) and the GitHub Action that runs Claude triage (scripts/triage-issue.mjs).
 import crypto from 'node:crypto';
 
-export const LABELS = { ticket: 'fixflow-ticket', needsAi: 'needs-ai', aiFailed: 'ai-failed' };
+export const LABELS = { ticket: 'fixflow-ticket', needsAi: 'needs-ai', aiFailed: 'ai-failed', aiBudget: 'ai-budget' };
 const MARK = 'fixflow-request';
 const BODY_LIMIT = 60000; // GitHub's limit is 65,536 characters
 
@@ -99,7 +99,7 @@ function summaryMarkdown(r) {
 }
 
 /** Issue title, body and labels for a request. */
-export function issueFields(r, { needsAi = false, aiFailed = false, pending = needsAi } = {}) {
+export function issueFields(r, { needsAi = false, aiFailed = false, aiBudget = false, pending = needsAi } = {}) {
   const stored = storedRequest(r);
   let json = JSON.stringify(stored);
   // Keep inside GitHub's size limit: drop the oldest conversation turns (the latest are what matter).
@@ -111,6 +111,7 @@ export function issueFields(r, { needsAi = false, aiFailed = false, pending = ne
   const labels = [LABELS.ticket];
   if (needsAi) labels.push(LABELS.needsAi);
   if (aiFailed) labels.push(LABELS.aiFailed);
+  if (aiBudget) labels.push(LABELS.aiBudget);
   if (t.priority) labels.push(`priority:${t.priority}`);
   if (t.category) labels.push(`category:${t.category}`);
   if (r.status) labels.push(`status:${r.status}`);
@@ -146,8 +147,20 @@ export function requestFromIssue(issue) {
     rev: r.rev || 0,
     ai_pending: labels.includes(LABELS.needsAi),
     ai_failed: labels.includes(LABELS.aiFailed),
+    ai_budget: labels.includes(LABELS.aiBudget),
   };
 }
+
+// ---- Claude token budget for live tickets (enforced by scripts/triage-issue.mjs) ----
+
+/** Calendar month (UTC) of a date, as 'YYYY-MM'. Claude usage is counted per month. */
+export const monthOf = (d = new Date()) => new Date(d).toISOString().slice(0, 7);
+
+/** Tokens a Claude run used, input (uncached, cache writes and cache reads) plus output, from a request's `llm`. */
+export const runTokens = (llm) => ['input_tokens', 'cache_write_tokens', 'cache_read_tokens', 'output_tokens'].reduce((s, k) => s + (Number(llm?.[k]) || 0), 0);
+
+/** Claude tokens used in a month, summed over tickets. Each ticket keeps its own `ai_usage: { 'YYYY-MM': tokens }`. */
+export const tokensUsedInMonth = (requests, month) => requests.reduce((s, r) => s + (Number(r?.ai_usage?.[month]) || 0), 0);
 
 // ---- abuse limits for the open tenant form ----
 

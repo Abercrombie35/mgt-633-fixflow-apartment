@@ -1,6 +1,7 @@
 # Claude triage for live tickets. The website (Vercel function api/tickets.js) files each tenant request
 # as an issue and adds the `needs-ai` label; this job then runs FixFlow's triage with Claude and writes the
 # result back to the issue. Setup: README, "Live tickets". Needs the CLAUDE_CODE_OAUTH_TOKEN secret.
+# Model and monthly token budget: repository variables FIXFLOW_MODEL and FIXFLOW_MONTHLY_TOKEN_BUDGET.
 name: FixFlow Claude triage
 
 on:
@@ -44,6 +45,9 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          FIXFLOW_MODEL: ${{ vars.FIXFLOW_MODEL }}
+          # Sonnet 5.5 unless the repository variable FIXFLOW_MODEL names another model.
+          FIXFLOW_MODEL: ${{ vars.FIXFLOW_MODEL || 'claude-sonnet-5-5' }}
+          # Claude tokens allowed per calendar month across all tickets ("unlimited" turns the cap off).
+          FIXFLOW_MONTHLY_TOKEN_BUDGET: ${{ vars.FIXFLOW_MONTHLY_TOKEN_BUDGET || '400000' }}
           DISABLE_AUTOUPDATER: '1'
         run: node scripts/triage-issue.mjs
