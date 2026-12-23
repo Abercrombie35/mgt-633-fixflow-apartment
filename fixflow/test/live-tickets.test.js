@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { handleTickets } from '../src/live.js';
 import { issueFields, requestFromIssue, rateLimitReason, LABELS, tokensUsedInMonth, monthOf } from '../src/tickets.js';
-import { triageIssue, parseBudget, LIVE_MODEL, DEFAULT_MONTHLY_TOKEN_BUDGET } from '../scripts/triage-issue.mjs';
+import { triageIssue, parseBudget, reserveFor, LIVE_MODEL, ALLOWED_MODELS, MAX_MONTHLY_TOKENS, DEFAULT_MONTHLY_TOKEN_BUDGET } from '../scripts/triage-issue.mjs';
 import { readFileSync } from 'node:fs';
 import { fakeGitHub } from './helpers/fake-github.js';
 import { useFakeAi, FAKE_AI_SUPPORTED } from './helpers/fake-ai.js';
@@ -295,18 +295,24 @@ test('after a manager reopen, Claude\'s re-triage cannot drop the ticket out of 
 
 // ---- live model and the monthly Claude token budget ----
 
-test('live tickets use Sonnet 5.5 and a 400,000-token monthly budget unless repository variables say otherwise', () => {
+test('live tickets use only Sonnet 5.5, and the monthly budget can never go above 400,000 tokens', () => {
   assert.equal(LIVE_MODEL, 'claude-sonnet-5-5');
+  assert.deepEqual(ALLOWED_MODELS, ['claude-sonnet-5-5']);
+  assert.equal(MAX_MONTHLY_TOKENS, 400000);
   assert.equal(DEFAULT_MONTHLY_TOKEN_BUDGET, 400000);
   assert.equal(parseBudget(undefined), 400000);
   assert.equal(parseBudget(''), 400000);
-  assert.equal(parseBudget('250000'), 250000);
-  assert.equal(parseBudget('1,000,000'), 1000000);
-  assert.equal(parseBudget('unlimited'), Infinity);
-  assert.equal(parseBudget('lots'), 400000, 'an unreadable value falls back to the default, never to no limit');
+  assert.equal(parseBudget('250000'), 250000, 'a lower budget is allowed');
+  assert.equal(parseBudget('1,000,000'), 400000, 'a higher one is capped');
+  assert.equal(parseBudget('unlimited'), 400000, '"unlimited" is not an option');
+  assert.equal(parseBudget('lots'), 400000, 'an unreadable value falls back to the cap, never to no limit');
+  assert.equal(reserveFor({ text: 'x'.repeat(1000), conversation: [{ text: 'x'.repeat(1000) }] }), 31000);
   const wf = readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'fixflow-triage.yml'), 'utf8');
-  assert.match(wf, /FIXFLOW_MODEL: \$\{\{ vars\.FIXFLOW_MODEL \|\| 'claude-sonnet-5-5' \}\}/);
+  assert.doesNotMatch(wf, /FIXFLOW_MODEL:/, 'no workflow setting can change the model');
   assert.match(wf, /FIXFLOW_MONTHLY_TOKEN_BUDGET: \$\{\{ vars\.FIXFLOW_MONTHLY_TOKEN_BUDGET \|\| '400000' \}\}/);
+  const script = readFileSync(path.join(ROOT, 'scripts', 'triage-issue.mjs'), 'utf8');
+  assert.match(script, /model: LIVE_MODEL,/, 'the Action always asks for Sonnet 5.5');
+  assert.match(script, /allowedModels: ALLOWED_MODELS/, 'and checks the model Claude Code actually used');
   assert.equal(monthOf(new Date('2026-12-31T23:30:00Z')), '2026-12');
   assert.equal(tokensUsedInMonth([{ ai_usage: { '2026-11': 900, '2026-12': 100 } }, { ai_usage: { '2026-12': 50 } }, {}], '2026-12'), 150, 'only this month counts');
 });
@@ -321,7 +327,7 @@ test('the Action records the tokens each Claude run used on the ticket, by month
 test('once the month\'s token budget is used up, the Action keeps the code triage and does not run Claude; a new month starts fresh', { skip: !FAKE_AI_SUPPORTED }, async (t) => {
   const settings = await useFakeAi(t, ROUTINE);
   const s = site({ now: DAY });
-  const runFor = (r, now = DAY) => triageIssue({ number: r.issue_number, token: 'actions-token', repo: s.gh.repo, settings, fetchImpl: s.gh.fetch, log: () => {}, budget: 20, now: () => new Date(now) });
+  const runFor = (r, now = DAY) => triageIssue({ number: r.issue_number, token: 'actions-token', repo: s.gh.repo, settings, fetchImpl: s.gh.fetch, log: () => {}, budget: 20, reserve: () => 0, now: () => new Date(now) });
   const a = (await s.create('214', 'The cabinet door under my sink came off its hinge.')).body;
   assert.equal((await runFor(a)).result, 'triaged', 'the first ticket uses the whole budget (20 tokens)');
 
@@ -336,7 +342,7 @@ test('once the month\'s token budget is used up, the Action keeps the code triag
   assert.equal(after.ai_budget, true);
   assert.equal(after.llm.provider, 'rules', 'the instant code triage stays');
   assert.ok(!after.ai_usage, 'no Claude tokens were spent on it');
-  assert.match(s.gh.comments.filter((c) => c.issue === issue.number).at(-1).body, /budget is used up\*\* \(20 of 20 tokens in 2026-12\)/);
+  assert.match(s.gh.comments.filter((c) => c.issue === issue.number).at(-1).body, /budget is used up\*\* \(20 of 20 tokens used in 2026-12/);
 
   // The label stays while the manager works on it...
   assert.equal((await s.call('POST', { op: 'read' }, { id: b.id }, { manager: true })).status, 200);
@@ -348,6 +354,47 @@ test('once the month\'s token budget is used up, the Action keeps the code triag
   const jan = requestFromIssue(issueOf(s.gh, b.id));
   assert.equal(jan.ai_budget, false);
   assert.deepEqual(jan.ai_usage, { '2027-01': 20 });
+});
+
+test('the budget is never overshot: each run reserves room first, also for tickets Claude is still working on', { skip: !FAKE_AI_SUPPORTED }, async (t) => {
+  const settings = await useFakeAi(t, ROUTINE); // each run reports 20 tokens
+  const s = site({ now: DAY });
+  const runFor = (r) => triageIssue({ number: r.issue_number, token: 'actions-token', repo: s.gh.repo, settings, fetchImpl: s.gh.fetch, log: () => {}, budget: 45, reserve: () => 30, now: () => new Date(DAY) });
+  const a = (await s.create('214', 'The cabinet door under my sink came off its hinge.')).body;
+  const b = (await s.create('305', 'The hinge on my hallway closet door squeaks when I open it.')).body;
+  // Both tickets wait for Claude at once: a run for A must leave room for B's, and 30 + 30 > 45.
+  const first = await runFor(a);
+  assert.equal(first.result, 'budget reached');
+  assert.equal(first.used, 0);
+  assert.equal(first.reserved, 60);
+  // With A out of the queue, B fits (0 used + 30 reserved <= 45) and uses 20 tokens.
+  assert.equal((await runFor(b)).result, 'triaged');
+  // A third ticket would need 20 + 30 = 50 > 45, so it is stopped before Claude runs, not after.
+  const c = (await s.create('412', 'The bathroom fan rattles when it runs.')).body;
+  assert.equal((await runFor(c)).result, 'budget reached');
+  assert.ok(issueOf(s.gh, c.id).labels.includes(LABELS.aiBudget));
+  assert.ok(s.gh.comments.filter((x) => x.issue === c.issue_number).at(-1).body.includes('this run could need up to 30 more'));
+});
+
+test('a triage from any model other than Sonnet 5.5 is thrown away; Sonnet 5.5 is accepted and recorded', { skip: !FAKE_AI_SUPPORTED }, async (t) => {
+  await t.test('Opus reported by Claude Code: not used', async (tt) => {
+    const settings = await useFakeAi(tt, ROUTINE, { modelUsage: { 'claude-opus-5-5': { inputTokens: 10, outputTokens: 10 } } });
+    const { gh, r, run } = await fileTicket('The cabinet door under my sink came off its hinge.');
+    const out = await run(settings, { budget: 400000, allowedModels: ALLOWED_MODELS, now: () => new Date(DAY) });
+    assert.equal(out.result, 'ai failed');
+    assert.match(out.error, /claude-opus-5-5 instead of claude-sonnet-5-5/);
+    const issue = issueOf(gh, r.id);
+    assert.ok(issue.labels.includes(LABELS.aiFailed));
+    const after = requestFromIssue(issue);
+    assert.equal(after.llm.provider, 'rules', 'the instant code triage stays');
+    assert.deepEqual(after.ai_usage, { '2026-12': 20 }, 'the tokens it spent still count against the budget');
+  });
+  await t.test('Sonnet 5.5 reported: used', async (tt) => {
+    const settings = await useFakeAi(tt, ROUTINE, { modelUsage: { 'claude-sonnet-5-5': { inputTokens: 10, outputTokens: 10 } } });
+    const { gh, r, run } = await fileTicket('The cabinet door under my sink came off its hinge.');
+    assert.equal((await run(settings, { budget: 400000, allowedModels: ALLOWED_MODELS, now: () => new Date(DAY) })).result, 'triaged');
+    assert.deepEqual(requestFromIssue(issueOf(gh, r.id)).llm.models_used, ['claude-sonnet-5-5']);
+  });
 });
 
 test('a long conversation still fits in one issue', () => {

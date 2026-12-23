@@ -97,6 +97,7 @@ export async function triageRequest(req, settings = DEFAULT_SETTINGS, ctx = {}) 
       for (const k of ['input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens']) totals[k] += res.usage[k] || 0;
       totals.cost_usd += res.cost_usd || 0;
       totals.latency_ms += res.latency_ms || 0;
+      if (res.models_used?.length) totals.models_used = [...new Set([...(totals.models_used || []), ...res.models_used])];
       if (res.usage.estimated) { totals.estimated = true; totals.cost_usd = null; }
       triageRaw = validateShape(res.output);
     } catch (e) {

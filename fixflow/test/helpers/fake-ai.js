@@ -7,10 +7,10 @@ import path from 'node:path';
 
 export const FAKE_AI_SUPPORTED = process.platform !== 'win32';
 
-export async function useFakeAi(t, output) {
+export async function useFakeAi(t, output, extra = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'fixflow-fake-ai-'));
   const script = path.join(dir, 'fake-claude.mjs');
-  const reply = { type: 'result', structured_output: output, usage: { input_tokens: 10, output_tokens: 10 }, total_cost_usd: 0 };
+  const reply = { type: 'result', structured_output: output, usage: { input_tokens: 10, output_tokens: 10 }, total_cost_usd: 0, ...extra };
   await writeFile(script, `process.stdin.resume(); process.stdin.on('end', () => process.stdout.write(${JSON.stringify(JSON.stringify(reply))}));\n`);
   const bin = path.join(dir, 'claude');
   await writeFile(bin, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`);

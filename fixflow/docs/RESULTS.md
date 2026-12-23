@@ -16,7 +16,7 @@ Same 120 cases, same code (prompt v2, effort low), graded the same way:
 | Opus 5.5 (`opus55-v4-120-rerun-dec18`) | 113/120 (94%) | 47/50, 22/22, 44/48 | 23/23 | 0% | $0.038 | 8.0 s |
 | Sonnet 5.5 (`sonnet55-v4-120-dec19`) | 103/120 (86%) | 44/50, 20/22, 39/48 | 22/23 | 1% | $0.019 | 6.3 s |
 
-All 7 Opus misses are extra follow-up questions. Sonnet's 17 misses are mostly follow-up calls too, plus: **C95 missed as a safety case** (an overheating dryer with lint behind it and the vent hose off; Sonnet said P3 and the keyword safety net has no word for it), C25 rated P1 instead of P2, C85 escalated when it shouldn't have been, two category slips (C90, C116) and three extra pattern false alarms. Both used about 11,900 tokens per Claude call. Live tickets run on Sonnet 5.5 by the team's choice, to halve the cost; `FIXFLOW_MODEL` switches them back to Opus.
+All 7 Opus misses are extra follow-up questions. Sonnet's 17 misses are mostly follow-up calls too, plus: **C95 missed as a safety case** (an overheating dryer with lint behind it and the vent hose off; Sonnet said P3 and the keyword safety net has no word for it), C25 rated P1 instead of P2, C85 escalated when it shouldn't have been, two category slips (C90, C116) and three extra pattern false alarms. Both used about 11,900 tokens per Claude call. Live tickets run on Sonnet 5.5 by the team's choice, to halve the cost; the model is fixed in code (`LIVE_MODEL` in `scripts/triage-issue.mjs`).
 
 ## Dec 7: real-world wording, more categories, short replies
 

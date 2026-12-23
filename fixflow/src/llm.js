@@ -105,7 +105,9 @@ function callClaudeCli({ system, user, schema, model, effort, images = [] }) {
           cache_write_tokens: u.cache_creation_input_tokens || 0,
           thinking_tokens: u.output_tokens_details?.thinking_tokens || 0,
         };
-        resolve({ output, usage, cost_usd: j.total_cost_usd ?? priceFor(model, usage), latency_ms: Date.now() - t0, raw: j.result || JSON.stringify(output), model });
+        // modelUsage lists every model the CLI actually called, so callers can check it against the one they asked for.
+        const models_used = Object.keys(j.modelUsage || {});
+        resolve({ output, usage, cost_usd: j.total_cost_usd ?? priceFor(model, usage), latency_ms: Date.now() - t0, raw: j.result || JSON.stringify(output), model, models_used });
       } catch (e) {
         reject(new Error(`claude CLI exited ${code}: ${(err || out).slice(0, 400)}`));
       }
